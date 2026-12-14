@@ -46,10 +46,14 @@ For a MonstarX-built app the upload accepts app-owned `src/`, `migrations/`, pub
 1. Read the current project revision and download its source before changing it locally.
 2. Merge any changes made in MonstarX. Never force an upload over a changed revision.
 3. Use `prepare_upload` for project `76bx2ro7p5` with the revision you read, then run its upload command from this directory.
-4. Apply the new SQL migrations to the **existing project database**, in order, through MonstarX's database workflow if the push does not apply them automatically. Do not run the seed migrations again on an already migrated database. Existing installations need `0003_commerce_and_razorpay.sql` then `0004_verified_reviews.sql`.
+4. Apply the new SQL migrations to the **existing project database**, in order, through MonstarX's database workflow. A source push does not apply SQL migrations. Do not run the seed migrations again on an already migrated database. Existing installations need `0005_commerce_and_razorpay.sql` then `0006_verified_reviews.sql`.
 5. Verify the preview, database schema, sign-in and cart before publishing. Syncing the preview does not publish the app.
 
-Migration 0003 preserves existing accounts and orders, repairs duplicate order snapshots, fixes cart cleanup and adds commerce tables. Existing Stripe orders retain `payment_provider='stripe'` and their saved IDs; they can still be reconciled. New checkouts use Razorpay. Do not remove old Stripe secrets while old payments remain unresolved.
+Migration 0005 preserves existing accounts and orders, repairs duplicate order snapshots, fixes cart cleanup and adds commerce tables. Existing Stripe orders retain `payment_provider='stripe'` and their saved IDs; they can still be reconciled. New checkouts use Razorpay. Do not remove old Stripe secrets while old payments remain unresolved.
+
+The hosted migration tool applied the commerce and review upgrades as `0005` and `0006`. These are the canonical files; their SQL is byte-for-byte identical to the former source-only `0003` and `0004`. The duplicate source files were removed, preserving the SQL in the canonical files and MonstarX version history. The local development database had already executed the former names, so its migration-name records were reconciled to `0005`/`0006` after source and schema equivalence checks, without executing the SQL again or changing application records. Existing development databases with the former names need that same verified metadata adoption before running migrations.
+
+After syncing, verify actual HTTP responses and the guest-cart flow on the hosted preview. MonstarX’s preview-ready status only confirms the dev server is running.
 
 ## Razorpay activation
 

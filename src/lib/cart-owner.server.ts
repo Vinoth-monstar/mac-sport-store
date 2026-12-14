@@ -9,6 +9,7 @@ import {
   claimGuestCart,
   GUEST_CART_COOKIE,
   guestCartOwner,
+  guestCartCookieOptions,
 } from "./guest-cart";
 
 /** Call only with an account ID from the server's authenticated session. */
@@ -18,15 +19,9 @@ export async function resolveCartOwner(
 ): Promise<string | null> {
   const token = getCookie(GUEST_CART_COOKIE);
   const guestOwner = guestCartOwner(token);
-  const secure = getRequestUrl().protocol === "https:";
-  const cookieOptions = {
-    path: "/",
-    httpOnly: true,
-    // HTTPS partitioning supports shopping inside MonstarX's embedded preview.
-    sameSite: secure ? ("none" as const) : ("lax" as const),
-    secure,
-    partitioned: secure,
-  };
+  const cookieOptions = guestCartCookieOptions(
+    getRequestUrl({ xForwardedHost: true }),
+  );
   if (userId) {
     if (guestOwner) await claimGuestCart(await getDb(), guestOwner, userId);
     if (token) deleteCookie(GUEST_CART_COOKIE, cookieOptions);

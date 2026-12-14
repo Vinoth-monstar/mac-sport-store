@@ -1,2 +1,0 @@
-CREATE TABLE product_reviews (id TEXT PRIMARY KEY,product_id TEXT NOT NULL REFERENCES products(id),user_id TEXT NOT NULL REFERENCES user(id),display_name TEXT NOT NULL,rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),title TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','approved','hidden')),created_at TEXT NOT NULL,UNIQUE(product_id,user_id));
-CREATE INDEX reviews_product ON product_reviews(product_id,state,created_at);
