@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { currentUser } from "@/lib/session.server";
-import { resolveCartOwner } from "@/lib/cart-owner.server";
+import { readGuestCartOwner } from "@/lib/guest-cart-cookie.server";
 import { cartItems, products, user, variants, wishlist } from "@/db/schema";
 export const getCatalog = createServerFn({ method: "GET" }).handler(
   async () => {
@@ -23,7 +23,7 @@ export const getStoreContext = createServerFn({ method: "GET" }).handler(
   async () => {
     const viewer = await currentUser();
     // Establish the browser's cart before independent listing buttons can submit.
-    const owner = await resolveCartOwner(viewer?.id ?? null, true);
+    const owner = readGuestCartOwner(true);
     const db = await getDb();
     if (!viewer) {
       const count = owner
@@ -49,10 +49,10 @@ export const getStoreContext = createServerFn({ method: "GET" }).handler(
         .where(eq(user.id, viewer.id))
         .get(),
       db
-        .select({ total: sql<number>`coalesce(sum(${cartItems.quantity}),0)` })
+        .select({ total: sql<number>`min(10,sum(${cartItems.quantity}))` })
         .from(cartItems)
-        .where(and(eq(cartItems.userId, viewer.id)))
-        .get(),
+        .where(or(eq(cartItems.userId, viewer.id), owner ? eq(cartItems.userId, owner) : undefined))
+        .groupBy(cartItems.variantId),
       db
         .select({ id: wishlist.productId })
         .from(wishlist)
@@ -61,7 +61,7 @@ export const getStoreContext = createServerFn({ method: "GET" }).handler(
     return {
       viewer,
       isStaff: account?.role === "admin",
-      cartCount: Number(count?.total ?? 0),
+      cartCount: count.reduce((total, row) => total + Number(row.total), 0),
       savedIds: saved.map((s) => s.id),
     };
   },
