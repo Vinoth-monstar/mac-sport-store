@@ -62,72 +62,106 @@ export const seo: SeoConfig = {
   "pages": [
     {
       "path": "/",
-      "title": "Performance Sportswear for Your Everyday Athlete"
+      "title": "Activewear & Sportswear in India",
+      "description": "Discover MAC Sport activewear for men and women. Explore training T-shirts, trackpants, shorts, sets and accessories from Kumbakonam, Tamil Nadu.",
+      "changefreq": "weekly",
+      "priority": 1,
+      "summary": "MAC Sport is a sportswear store based in Kumbakonam, Tamil Nadu, India. Its online collection includes T-shirts, trackpants, shorts, sets and accessories for men and women."
     },
     {
-      "path": "/about"
+      "path": "/about",
+      "title": "About MAC Sport",
+      "description": "Meet MAC Sport, a sportswear store in Kumbakonam, Tamil Nadu. Explore activewear essentials for training and everyday movement.",
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "summary": "MAC Sport offers activewear essentials for men and women from Kumbakonam, Tamil Nadu, India. Browse its online collection of tees, trackpants, shorts, sets and accessories."
     },
     {
       "path": "/account",
-      "title": "Your Account & Orders"
+      "title": "Your Account & Orders",
+      "noindex": true
     },
     {
       "path": "/brand/$asset"
     },
     {
       "path": "/cart",
-      "title": "Your Shopping Bag"
+      "title": "Your Shopping Bag",
+      "noindex": true
     },
     {
       "path": "/checkout",
-      "title": "Secure Checkout"
+      "title": "Secure Checkout",
+      "noindex": true
     },
     {
-      "path": "/contact"
+      "path": "/contact",
+      "title": "Contact MAC Sport in Kumbakonam",
+      "description": "Contact MAC Sport in Kumbakonam, Tamil Nadu for product, fit and order enquiries. Find the store address, phone, email and official Instagram.",
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "summary": "MAC Sport is at 9A, Sarangapani South Street, Kumbakonam, Tamil Nadu 612001, India. Contact info@macsport.in or +91 74491 11811 for product and order enquiries."
     },
     {
       "path": "/favicon.ico"
     },
     {
       "path": "/forgot-password",
-      "title": "Reset Your Password"
+      "title": "Reset Your Password",
+      "noindex": true
     },
     {
       "path": "/help",
-      "title": "Shipping, Returns & Size Guide"
+      "title": "Shopping Help & Size Guide",
+      "description": "Get help with MAC Sport sizes, care, guest carts and order tracking. Read the current delivery and returns information or contact the store for assistance.",
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "summary": "MAC Sport provides available sizes and product-specific fit notes on each product page. Shoppers can add items without an account and sign in when proceeding to checkout."
     },
     {
       "path": "/llms.txt"
     },
     {
       "path": "/login",
-      "title": "Sign In"
+      "title": "Sign In",
+      "noindex": true
     },
     {
       "path": "/orders/$id",
-      "title": "Your Order"
+      "title": "Your Order",
+      "noindex": true
     },
     {
       "path": "/policies/$page"
     },
     {
       "path": "/product/$slug",
-      "title": "Performance Sportswear"
+      "title": "Sportswear & Activewear",
+      "description": "Explore MAC Sport activewear with product details, available sizes, colours and care information. Choose an in-stock size and add it to your bag.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "MAC Sport product pages show available sizes, product information, care notes and approved customer reviews when available. Select an in-stock size to add a product to your cart."
     },
     {
       "path": "/reset-password",
-      "title": "Set a New Password"
+      "title": "Set a New Password",
+      "noindex": true
     },
     {
       "path": "/robots.txt"
     },
     {
       "path": "/shop",
-      "title": "Shop Performance Sportswear"
+      "title": "Shop Activewear for Men & Women",
+      "description": "Shop MAC Sport T-shirts, trackpants, shorts, sets and accessories. Filter by category, size, colour and price, and add available sizes straight to your bag.",
+      "changefreq": "weekly",
+      "priority": 0.9,
+      "summary": "Browse MAC Sport activewear by category, audience, size, colour and price. Shoppers can select an available size and add products to their cart without signing in."
     },
     {
       "path": "/signup",
-      "title": "Create Your Account"
+      "title": "Create Your Account",
+      "noindex": true
     },
     {
       "path": "/site.webmanifest"
@@ -137,10 +171,12 @@ export const seo: SeoConfig = {
     },
     {
       "path": "/staff",
-      "title": "Store Management"
+      "title": "Store Management",
+      "noindex": true
     },
     {
-      "path": "/wishlist"
+      "path": "/wishlist",
+      "noindex": true
     }
   ],
   "paths": [
