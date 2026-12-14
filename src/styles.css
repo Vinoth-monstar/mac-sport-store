@@ -3062,3 +3062,5 @@ main {
     grid-template-columns: 1fr;
   }
 }
+/* Keep the banner's height from imposing a wider intrinsic aspect-ratio width. */
+.hero { width:100%;aspect-ratio:auto; }
