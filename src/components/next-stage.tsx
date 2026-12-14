@@ -1,0 +1,3 @@
+import { Link } from '@tanstack/react-router'
+import { ArrowUpRight } from 'lucide-react'
+export function NextStage({title,description}:{title:string;description:string}){return <main className="container page"><div className="auth-wrap"><div className="eyebrow">MAC SPORT / STORE PREVIEW</div><h1>{title}</h1><p className="page-intro">{description}</p><p className="notice-box">This part of the store is still being built. You can explore the full collection and check product sizes now.</p><Link to="/shop" className="btn btn-blue">Browse the collection <ArrowUpRight size={18}/></Link><p className="page-intro mt-6">Need help? <a href="mailto:info@macsport.in" className="prose-link">Contact MAC Sport</a>.</p></div></main>}

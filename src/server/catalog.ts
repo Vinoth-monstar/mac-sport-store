@@ -1,0 +1,17 @@
+import { createServerFn } from '@tanstack/react-start'
+import { and, eq, sql } from 'drizzle-orm'
+import { getDb } from '@/lib/db'
+import { currentUser } from '@/lib/session.server'
+import { cartItems, products, user, variants } from '@/db/schema'
+export const getCatalog=createServerFn({method:'GET'}).handler(async()=>{
+ const db=await getDb()
+ const [items,sizes]=await Promise.all([db.select().from(products).where(eq(products.active,true)),db.select().from(variants)])
+ return items.map(p=>({...p,variants:sizes.filter(v=>v.productId===p.id)}))
+})
+export const getStoreContext=createServerFn({method:'GET'}).handler(async()=>{
+ const viewer=await currentUser()
+ if(!viewer) return {viewer:null,isStaff:false,cartCount:0}
+ const db=await getDb()
+ const [account,count]=await Promise.all([db.select({role:user.role}).from(user).where(eq(user.id,viewer.id)).get(),db.select({total:sql<number>`coalesce(sum(${cartItems.quantity}),0)`}).from(cartItems).where(and(eq(cartItems.userId,viewer.id))).get()])
+ return {viewer,isStaff:account?.role==='admin',cartCount:Number(count?.total??0)}
+})
