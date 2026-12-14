@@ -9,7 +9,7 @@ export const getStoreContext = createServerFn({ method: "GET" }).handler(
   async () => {
     const viewer = await currentUser();
     // Establish the browser's cart before independent listing buttons can submit.
-    const owner = readGuestCartOwner(true);
+    const owner = readGuestCartOwner(!viewer);
     const db = await getDb();
     if (!viewer) {
       const count = owner

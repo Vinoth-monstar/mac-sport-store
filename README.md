@@ -83,3 +83,11 @@ Grant the initial administrator through **MonstarX Backend → Accounts** by ass
 ## Standalone Cloudflare hosting
 
 The existing Wrangler configuration can still deploy the app to Cloudflare Workers with a D1 `DB` binding. Apply migrations with Wrangler, set Better Auth/Razorpay secrets, and configure MonstarX email/storage proxy values or replace those app services with your own providers. See `MONSTARX.md` for the managed service contracts.
+
+## Search and AI discovery
+
+SEO/GEO is configured in the MonstarX project's owner settings and synchronized to `src/seo.config.ts`. Do not hand-edit that generated file or the managed metadata/crawl helpers. The root uses the managed `seoHead` with resolved product paths so the owner's per-product descriptions and sharing metadata apply. Public home, shop, product, about, contact and help pages are discoverable; customer, cart, checkout, authentication, staff and unfinished policy pages are excluded.
+
+The actual logo supplies the favicon, Apple touch icon, install icons and 1200×630 social sharing card. `branding/generate.mjs` generates the PNG/ICO files and `src/lib/brand-assets.server.ts`. The app-owned `/brand/$asset`, `/favicon.ico` and `/site.webmanifest` endpoints serve real bytes with correct MIME types. These assets remain server-only and work with MonstarX's text-only source sync; `branding/` itself is excluded from source uploads. Regeneration uses the installed Sharp package without adding a runtime dependency.
+
+MonstarX owns `/robots.txt`, `/sitemap.xml`, `/llms.txt`, canonical URLs, Open Graph/Twitter metadata and Store/WebSite/FAQ structured data. Product URLs are listed in sitemap extras and have individual owner metadata; update these settings when the catalog changes. Preview intentionally stays `noindex`; owner settings reach the live domain after republishing. Verification tokens for Google Search Console/Bing must come from the actual property owner. Product/Offer rich-result schema is not provided by the current managed helper and should be added through platform support rather than a competing metadata implementation.

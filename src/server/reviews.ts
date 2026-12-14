@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/staff.server";
-import { orderItems, orders, variants, productReviews } from "@/db/schema";
+import { productReviews } from "@/db/schema";
 export const getStaffReviews = createServerFn({ method: "GET" }).handler(
   async () => {
     await requireStaff();
