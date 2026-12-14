@@ -100,9 +100,11 @@ export function AuthForm({
               Continue to your{" "}
               {search.product
                 ? "product"
-                : search.next === "cart"
-                  ? "bag"
-                  : "account"}{" "}
+                : search.next === "checkout"
+                  ? "checkout"
+                  : search.next === "cart"
+                    ? "bag"
+                    : "account"}{" "}
               <ArrowRight size={16} />
             </button>
             <button
@@ -117,9 +119,13 @@ export function AuthForm({
         ) : (
           <>
             <p className="page-intro">
-              {mode === "signup"
-                ? "Save your favourites in your bag and keep every order in one place."
-                : "Your gear, your bag, your next move."}
+              {search.next === "checkout"
+                ? mode === "signup"
+                  ? "Create an account to continue to checkout. Your shopping bag is saved."
+                  : "Sign in to continue to checkout. Your shopping bag is saved."
+                : mode === "signup"
+                  ? "Save your favourites in your bag and keep every order in one place."
+                  : "Your gear, your bag, your next move."}
             </p>
             <form
               noValidate

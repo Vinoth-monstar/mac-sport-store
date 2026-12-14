@@ -1,18 +1,13 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Minus, Plus, ShieldCheck } from "lucide-react";
 import { Alert, Breadcrumb, Empty, money } from "@/components/store";
 import { deliveryCharge } from "@/lib/commerce";
 import { Route as RootRoute } from "./__root";
-import { getSessionUser } from "@/lib/session";
 import { useAction, useOptimisticAction } from "@/lib/actions";
 import { cartChangeInput } from "@/lib/store-input";
 import { validateInput } from "@/lib/monstarx/validation";
 import { changeCart, getCart } from "@/server/cart";
 export const Route = createFileRoute("/cart")({
-  beforeLoad: async () => {
-    if (!(await getSessionUser()))
-      throw redirect({ to: "/login", search: { next: "cart" } });
-  },
   loader: () => getCart(),
   component: Cart,
 });
@@ -123,7 +118,7 @@ function SavedBagCheck() {
 import { useState } from "react";
 function Cart() {
   const items = Route.useLoaderData();
-  const { settings } = RootRoute.useLoaderData();
+  const { settings, viewer } = RootRoute.useLoaderData();
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const shipping = deliveryCharge(subtotal, settings);
   return (
@@ -167,6 +162,11 @@ function Cart() {
             <Link to="/checkout" className="btn btn-blue wide-button">
               Continue to checkout <ArrowRight size={17} />
             </Link>
+            {!viewer && (
+              <p className="tax-note">
+                Sign in at checkout. Your shopping bag will come with you.
+              </p>
+            )}
             <div className="summary-line">
               <ShieldCheck size={16} />
               <span>Secure payments via Razorpay</span>

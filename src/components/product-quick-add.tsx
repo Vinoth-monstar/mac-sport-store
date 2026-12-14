@@ -1,4 +1,4 @@
-import { Link, useLoaderData } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Check, ShoppingBag } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { CatalogProduct } from "@/components/store";
@@ -8,7 +8,6 @@ import { validateInput } from "@/lib/monstarx/validation";
 import { addToCart } from "@/server/cart";
 
 export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
-  const { viewer } = useLoaderData({ from: "__root__" });
   const id = useId();
   const sizeSelect = useRef<HTMLSelectElement>(null);
   const [variantId, setVariantId] = useState(
@@ -17,7 +16,6 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
       : "",
   );
   const [needsSize, setNeedsSize] = useState(false);
-  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [addedSize, setAddedSize] = useState<string | null>(null);
   const selected = product.variants.find(
     (v) => v.id === variantId && v.stock > 0,
@@ -44,10 +42,6 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
           return;
         }
         setNeedsSize(false);
-        if (!viewer) {
-          setNeedsSignIn(true);
-          return;
-        }
         add.run({ data: { variantId: selected.id, quantity: 1 } });
       }}
     >
@@ -99,13 +93,6 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
         {needsSize && (
           <p className="product-add-error" id={`${id}-size-error`} role="alert">
             Choose a size first.
-          </p>
-        )}
-        {needsSignIn && (
-          <p className="product-add-message">
-            <Link to="/login" search={{ product: product.slug }}>
-              Sign in to add to your cart <span aria-hidden="true">→</span>
-            </Link>
           </p>
         )}
         {add.error && (

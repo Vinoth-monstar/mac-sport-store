@@ -3,6 +3,7 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/session.server";
+import { resolveCartOwner } from "@/lib/cart-owner.server";
 import {
   cartItems,
   orders,
@@ -55,6 +56,7 @@ async function checkoutRows(userId: string) {
 export const getCheckout = createServerFn({ method: "GET" }).handler(
   async () => {
     const viewer = await requireUser();
+    await resolveCartOwner(viewer.id);
     await expireUnstartedOrders();
     const db = await getDb();
     const [items, profile, pending, availability, settings] = await Promise.all(
@@ -102,6 +104,7 @@ export const prepareOrder = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const viewer = await requireUser();
+    await resolveCartOwner(viewer.id);
     await expireUnstartedOrders();
     const db = await getDb();
     const existing = await db
@@ -159,32 +162,30 @@ export const prepareOrder = createServerFn({ method: "POST" })
           "The minimum payable total is ₹1. Remove the coupon or add an item.",
       };
     try {
-      await db
-        .insert(orders)
-        .values({
-          id: data.orderId,
-          userId: viewer.id,
-          customerName: data.name,
-          email: viewer.email,
-          phone: data.phone,
-          address: data.address,
-          city: data.city,
-          state: data.state,
-          postcode: data.postcode,
-          total: subtotal - coupon.discount + shipping,
-          shipping,
-          discount: coupon.discount,
-          couponCode: coupon.code,
-          status: "pending",
-          stockState: "reserved",
-          paymentState: "unstarted",
-          paymentProvider: "razorpay",
-          itemsJson: JSON.stringify(
-            items.map(({ stock: _s, active: _a, ...item }) => item),
-          ),
-          createdAt: new Date().toISOString(),
-          isSample: false,
-        });
+      await db.insert(orders).values({
+        id: data.orderId,
+        userId: viewer.id,
+        customerName: data.name,
+        email: viewer.email,
+        phone: data.phone,
+        address: data.address,
+        city: data.city,
+        state: data.state,
+        postcode: data.postcode,
+        total: subtotal - coupon.discount + shipping,
+        shipping,
+        discount: coupon.discount,
+        couponCode: coupon.code,
+        status: "pending",
+        stockState: "reserved",
+        paymentState: "unstarted",
+        paymentProvider: "razorpay",
+        itemsJson: JSON.stringify(
+          items.map(({ stock: _s, active: _a, ...item }) => item),
+        ),
+        createdAt: new Date().toISOString(),
+        isSample: false,
+      });
       return { orderId: data.orderId };
     } catch {
       const saved = await db

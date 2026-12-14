@@ -49,7 +49,7 @@ export const Route = createFileRoute("/product/$slug")({
 });
 function ProductPage() {
   const { product: p, related, reviews } = Route.useLoaderData();
-  const { viewer, settings } = RootRoute.useLoaderData();
+  const { settings } = RootRoute.useLoaderData();
   const [variantId, setVariant] = useState("");
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -162,31 +162,21 @@ function ProductPage() {
               ))}
             </select>
           </label>
-          {viewer ? (
-            <button
-              className="btn btn-blue add-button"
-              disabled={
-                !add.ready ||
-                add.pending ||
-                add.uncertain ||
-                !selected ||
-                selected.stock < quantity
-              }
-              onClick={() => add.run({ data: { variantId, quantity } })}
-            >
-              <ShoppingBag size={18} />
-              {add.pending ? "Adding to bag…" : "Add to bag"}
-              <ArrowUpRight size={18} />
-            </button>
-          ) : (
-            <Link
-              to="/login"
-              search={{ product: p.slug }}
-              className="btn btn-blue add-button"
-            >
-              Sign in to add to bag <ArrowUpRight size={18} />
-            </Link>
-          )}
+          <button
+            className="btn btn-blue add-button"
+            disabled={
+              !add.ready ||
+              add.pending ||
+              add.uncertain ||
+              !selected ||
+              selected.stock < quantity
+            }
+            onClick={() => add.run({ data: { variantId, quantity } })}
+          >
+            <ShoppingBag size={18} />
+            {add.pending ? "Adding to bag…" : "Add to bag"}
+            <ArrowUpRight size={18} />
+          </button>
           <Alert
             error={add.error}
             success={

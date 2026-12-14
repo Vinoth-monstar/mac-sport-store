@@ -150,13 +150,23 @@ export const seo: SeoConfig = {
   ],
   "privatePaths": [
     "/",
+    "/about",
     "/account",
     "/cart",
     "/checkout",
     "/contact",
+    "/forgot-password",
+    "/help",
+    "/llms.txt",
+    "/login",
     "/orders/$id",
+    "/policies/$page",
     "/product/$slug",
+    "/reset-password",
+    "/robots.txt",
     "/shop",
+    "/signup",
+    "/sitemap.xml",
     "/staff",
     "/wishlist"
   ]
