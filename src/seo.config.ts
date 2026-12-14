@@ -115,7 +115,8 @@ export const seo: SeoConfig = {
       "noindex": true
     },
     {
-      "path": "/brand/$asset"
+      "path": "/brand/$asset",
+      "noindex": true
     },
     {
       "path": "/cart",
@@ -136,7 +137,8 @@ export const seo: SeoConfig = {
       "summary": "MAC Sport is at 9A, Sarangapani South Street, Kumbakonam, Tamil Nadu 612001, India. Contact info@macsport.in or +91 74491 11811 for product and order enquiries."
     },
     {
-      "path": "/favicon.ico"
+      "path": "/favicon.ico",
+      "noindex": true
     },
     {
       "path": "/forgot-password",
@@ -149,6 +151,20 @@ export const seo: SeoConfig = {
       "description": "Get help with MAC Sport sizes, care, guest carts and order tracking. Read the current delivery and returns information or contact the store for assistance.",
       "changefreq": "monthly",
       "priority": 0.6,
+      "faq": [
+        {
+          "q": "Can I add products without an account?",
+          "a": "Yes. Select an available size and add products to your shopping bag without signing in. Sign in when you proceed to checkout; your guest cart is carried into your account."
+        },
+        {
+          "q": "Where is MAC Sport based?",
+          "a": "MAC Sport is at 9A, Sarangapani South Street, opposite Seematti Car Parking, Valayapettai Agraharam, Kumbakonam, Tamil Nadu 612001, India."
+        },
+        {
+          "q": "How do I find my size?",
+          "a": "Choose an in-stock size on the product page. Product-specific fit and size notes appear under Size & fit when available. For measurements that are not listed, contact us before ordering."
+        }
+      ],
       "summary": "MAC Sport provides available sizes and product-specific fit notes on each product page. Shoppers can add items without an account and sign in when proceeding to checkout."
     },
     {
@@ -165,7 +181,8 @@ export const seo: SeoConfig = {
       "noindex": true
     },
     {
-      "path": "/policies/$page"
+      "path": "/policies/$page",
+      "noindex": true
     },
     {
       "path": "/product/$slug",
@@ -197,7 +214,8 @@ export const seo: SeoConfig = {
       "noindex": true
     },
     {
-      "path": "/site.webmanifest"
+      "path": "/site.webmanifest",
+      "noindex": true
     },
     {
       "path": "/sitemap.xml"
@@ -210,6 +228,54 @@ export const seo: SeoConfig = {
     {
       "path": "/wishlist",
       "noindex": true
+    },
+    {
+      "path": "/product/aerodry-training-tee",
+      "title": "AeroDry Training Tee",
+      "description": "Explore the MAC Sport AeroDry Training Tee: lightweight stretch fabric, flatlock seams and an athletic fit. View available sizes and product details.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "Explore the MAC Sport AeroDry Training Tee: lightweight stretch fabric, flatlock seams and an athletic fit. View available sizes and product details."
+    },
+    {
+      "path": "/product/stride-performance-trackpants",
+      "title": "Stride Performance Trackpants",
+      "description": "Explore MAC Sport Stride Performance Trackpants with a tapered fit, stretch fabric, elasticated waist and zip pocket. Check available sizes and details.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "Explore MAC Sport Stride Performance Trackpants with a tapered fit, stretch fabric, elasticated waist and zip pocket. Check available sizes and details."
+    },
+    {
+      "path": "/product/flex-training-shorts",
+      "title": "Flex Training Shorts",
+      "description": "Explore MAC Sport Flex Training Shorts with a seven-inch inseam, adjustable waistband and zip pockets. View product details and available sizes.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "Explore MAC Sport Flex Training Shorts with a seven-inch inseam, adjustable waistband and zip pockets. View product details and available sizes."
+    },
+    {
+      "path": "/product/motion-training-set",
+      "title": "Motion Training Set for Women",
+      "description": "Explore the MAC Sport Motion Training Set for women: racerback bra and high-rise leggings in stretch fabric. Check available sizes and care notes.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "Explore the MAC Sport Motion Training Set for women: racerback bra and high-rise leggings in stretch fabric. Check available sizes and care notes."
+    },
+    {
+      "path": "/product/everyday-performance-cap",
+      "title": "Everyday Performance Cap",
+      "description": "Explore the MAC Sport Everyday Performance Cap with breathable panels, curved brim and adjustable back strap. View details and current availability.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "Explore the MAC Sport Everyday Performance Cap with breathable panels, curved brim and adjustable back strap. View details and current availability."
+    },
+    {
+      "path": "/product/cushioned-crew-socks",
+      "title": "Cushioned Crew Socks",
+      "description": "Explore MAC Sport Cushioned Crew Socks with cushioned soles, rib-knit uppers and arch support. One pair in UK sizes 6–10. View product details.",
+      "changefreq": "weekly",
+      "priority": 0.8,
+      "summary": "Explore MAC Sport Cushioned Crew Socks with cushioned soles, rib-knit uppers and arch support. One pair in UK sizes 6–10. View product details."
     }
   ],
   "paths": [
