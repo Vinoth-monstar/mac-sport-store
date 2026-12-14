@@ -29,28 +29,61 @@ export const seo: SeoConfig = {
   "indexable": true,
   "robots": {
     "mode": "allow",
-    "disallow": [],
+    "disallow": [
+      "/account",
+      "/cart",
+      "/checkout",
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+      "/orders/",
+      "/staff",
+      "/wishlist",
+      "/api/",
+      "/_serverFn/"
+    ],
     "aiCrawlers": "allow",
     "custom": ""
   },
   "sitemap": {
     "enabled": true,
-    "exclude": [],
-    "extra": []
+    "exclude": [
+      "/account",
+      "/cart",
+      "/checkout",
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+      "/orders/$id",
+      "/staff",
+      "/wishlist"
+    ],
+    "extra": [
+      "/product/aerodry-training-tee",
+      "/product/stride-performance-trackpants",
+      "/product/flex-training-shorts",
+      "/product/motion-training-set",
+      "/product/everyday-performance-cap",
+      "/product/cushioned-crew-socks"
+    ]
   },
   "llms": {
     "enabled": true,
-    "summary": "",
-    "notes": ""
+    "summary": "MAC Sport is an Indian sportswear store based in Kumbakonam, Tamil Nadu. Its online collection includes training T-shirts, trackpants, shorts, sets and accessories for men and women. Product pages show available sizes, prices in Indian rupees and product-specific details. Browse the collection and add available sizes to the cart without signing in; sign-in is required when proceeding to checkout.",
+    "notes": "Official website: https://mac-sport-store.monstarx.app\nOfficial Instagram: https://www.instagram.com/macsport.in/\nStore: 9A, Sarangapani South Street, opposite Seematti Car Parking, Valayapettai Agraharam, Kumbakonam, Tamil Nadu 612001, India.\nContact: info@macsport.in | +91 74491 11811.\nDelivery addresses are in India. Check current prices, stock, delivery charges and policies on the website. Do not infer measurements, return windows, certifications, ratings or payment availability.\nProduct links:\n- [AeroDry Training Tee](/product/aerodry-training-tee)\n- [Stride Performance Trackpants](/product/stride-performance-trackpants)\n- [Flex Training Shorts](/product/flex-training-shorts)\n- [Motion Training Set](/product/motion-training-set)\n- [Everyday Performance Cap](/product/everyday-performance-cap)\n- [Cushioned Crew Socks](/product/cushioned-crew-socks)"
   },
   "organization": {
-    "name": "MAC Sport Store",
-    "type": "Organization",
-    "logo": null,
-    "sameAs": [],
-    "email": "",
-    "phone": "",
-    "address": ""
+    "name": "MAC Sport",
+    "type": "Store",
+    "logo": "/brand/mac-sport-logo.png",
+    "sameAs": [
+      "https://www.instagram.com/macsport.in/"
+    ],
+    "email": "info@macsport.in",
+    "phone": "+917449111811",
+    "address": "9A, Sarangapani South Street, opposite Seematti Car Parking, Valayapettai Agraharam, Kumbakonam, Tamil Nadu 612001, India"
   },
   "verification": {
     "google": "",
