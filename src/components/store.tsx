@@ -16,7 +16,7 @@ import {
   Camera,
 } from "lucide-react";
 import { useState } from "react";
-import { toggleWishlist } from "@/server/store";
+import { toggleWishlist } from "@/server/wishlist-actions";
 import type { StoreSettings } from "@/lib/commerce";
 import type { Product, Variant } from "@/db/schema";
 import { authClient } from "@/lib/auth-client";

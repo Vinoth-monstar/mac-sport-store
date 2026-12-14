@@ -1,9 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAction } from "@/lib/actions";
-import {
-  createSupportTicket,
-} from "@/server/store";
+import { createSupportTicket } from "@/server/support-actions";
 import { getPublicStore } from "@/server/public-store";
 import { getContactContext } from "@/server/public-contact";
 import { Alert } from "@/components/store";

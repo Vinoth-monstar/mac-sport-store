@@ -308,13 +308,9 @@ export const seo: SeoConfig = {
     "/wishlist"
   ],
   "privatePaths": [
-    "/",
     "/account",
     "/checkout",
-    "/contact",
     "/orders/$id",
-    "/product/$slug",
-    "/shop",
     "/staff",
     "/wishlist"
   ]

@@ -15,32 +15,6 @@ export const getWishlist = createServerFn({ method: "GET" }).handler(
       .where(and(eq(wishlist.userId, viewer.id), eq(products.active, true)));
   },
 );
-export const toggleWishlist = createServerFn({ method: "POST" })
-  .validator((v) =>
-    z.object({ productId: z.string().max(100), saved: z.boolean() }).parse(v),
-  )
-  .handler(async ({ data }) => {
-    const viewer = await requireUser();
-    const db = await getDb();
-    const id = `${viewer.id}:${data.productId}`;
-    if (!data.saved) {
-      await db
-        .delete(wishlist)
-        .where(and(eq(wishlist.id, id), eq(wishlist.userId, viewer.id)));
-      return { success: true };
-    }
-    const p = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(and(eq(products.id, data.productId), eq(products.active, true)))
-      .get();
-    if (!p) return { error: "This product is unavailable." };
-    await db
-      .insert(wishlist)
-      .values({ id, userId: viewer.id, productId: data.productId })
-      .onConflictDoNothing();
-    return { success: true };
-  });
 export async function findCoupon(code: string, subtotal: number) {
   if (!code) return { code: "", discount: 0 };
   const c = await (
@@ -90,28 +64,3 @@ export const getSupport = createServerFn({ method: "GET" }).handler(
       .limit(30);
   },
 );
-export const createSupportTicket = createServerFn({ method: "POST" })
-  .validator((v) =>
-    z
-      .object({
-        id: z.uuid(),
-        subject: z.string().trim().min(3).max(150),
-        message: z.string().trim().min(20).max(4000),
-      })
-      .parse(v),
-  )
-  .handler(async ({ data }) => {
-    const v = await requireUser();
-    const db = await getDb();
-    await db
-      .insert(supportTickets)
-      .values({
-        ...data,
-        userId: v.id,
-        name: v.name,
-        email: v.email,
-        createdAt: new Date().toISOString(),
-      })
-      .onConflictDoNothing();
-    return { success: true };
-  });
