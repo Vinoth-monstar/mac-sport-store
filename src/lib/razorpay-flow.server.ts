@@ -34,7 +34,13 @@ export async function applyCapturedPayment(
     const { deliverNotification } = await import("./order-flow.server");
     await deliverNotification(order.id).catch(() => {});
   }
-  return changed.length > 0 || !!order.paidAt;
+  if (changed.length || order.paidAt) return true;
+  const current = await db
+    .select({ paidAt: orders.paidAt })
+    .from(orders)
+    .where(eq(orders.id, order.id))
+    .get();
+  return !!current?.paidAt;
 }
 export async function reconcileRazorpay(
   order: StoreOrder,

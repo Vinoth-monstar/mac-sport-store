@@ -152,13 +152,11 @@ export const saveProduct = createServerFn({ method: "POST" })
       .get();
     const payload = { ...fields, imagesJson: JSON.stringify(images) };
     if (!existing) {
-      await db
-        .insert(products)
-        .values({
-          ...payload,
-          active: false,
-          createdAt: new Date().toISOString(),
-        });
+      await db.insert(products).values({
+        ...payload,
+        active: false,
+        createdAt: new Date().toISOString(),
+      });
     } else {
       await db
         .update(products)
@@ -175,27 +173,23 @@ export const saveProduct = createServerFn({ method: "POST" })
           )
           .get();
         if (!current) {
-          await db
-            .insert(variants)
-            .values({
-              id: `${data.id}:${s.size}`,
-              productId: data.id,
-              size: s.size,
-              stock: s.stock,
-            });
+          await db.insert(variants).values({
+            id: `${data.id}:${s.size}`,
+            productId: data.id,
+            size: s.size,
+            stock: s.stock,
+          });
         } else if (s.stock !== s.expectedStock) {
           if (s.expectedStock === undefined)
             throw new Error("Refresh the product before editing its stock.");
-          await db
-            .insert(stockChanges)
-            .values({
-              id: crypto.randomUUID(),
-              variantId: current.id,
-              actorId: actor.id,
-              previous: s.expectedStock,
-              current: s.stock,
-              createdAt: new Date().toISOString(),
-            });
+          await db.insert(stockChanges).values({
+            id: crypto.randomUUID(),
+            variantId: current.id,
+            actorId: actor.id,
+            previous: s.expectedStock,
+            current: s.stock,
+            createdAt: new Date().toISOString(),
+          });
         }
       }
       await db
@@ -402,7 +396,15 @@ export const refundOrder = createServerFn({ method: "POST" })
         error:
           "Approve a cancellation before shipping, or receive a return, before refunding.",
       };
-    const { razorpayRequest } = await import("@/lib/razorpay.server");
+    const { razorpayRequest, RazorpayError } =
+      await import("@/lib/razorpay.server");
+    const { razorpayConfiguration } =
+      await import("@/lib/store-settings.server");
+    if (!razorpayConfiguration().configured)
+      return {
+        error:
+          "Configure Razorpay before requesting a refund. No refund was started.",
+      };
     if (o.refundState === "creating" || o.refundState === "unknown")
       return {
         error:
@@ -445,16 +447,18 @@ export const refundOrder = createServerFn({ method: "POST" })
           refundState: refund.status === "processed" ? "processed" : "pending",
           status: refund.status === "processed" ? "refunded" : "refund_pending",
         })
-        .where(eq(orders.id, o.id));
+        .where(and(eq(orders.id, o.id), eq(orders.refundState, "creating")));
       return { success: true };
-    } catch {
+    } catch (error) {
+      const rejected = error instanceof RazorpayError && !error.uncertain;
       await db
         .update(orders)
-        .set({ refundState: "unknown" })
-        .where(eq(orders.id, o.id));
+        .set({ refundState: rejected ? "none" : "unknown" })
+        .where(and(eq(orders.id, o.id), eq(orders.refundState, "creating")));
       return {
-        error:
-          "Refund outcome is unconfirmed. Review this payment in Razorpay before taking further action.",
+        error: rejected
+          ? "The provider rejected the refund request. Review the payment in Razorpay before trying again."
+          : "Refund outcome is unconfirmed. Review this payment in Razorpay before taking further action.",
       };
     }
   });
@@ -504,6 +508,6 @@ export const reconcileRefund = createServerFn({ method: "POST" })
               : "pending",
         status: r.status === "processed" ? "refunded" : "refund_pending",
       })
-      .where(eq(orders.id, o.id));
+      .where(and(eq(orders.id, o.id), eq(orders.refundState, o.refundState)));
     return { success: true };
   });
