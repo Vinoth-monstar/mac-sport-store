@@ -58,7 +58,11 @@ export const seo: SeoConfig = {
       "/reset-password",
       "/orders/$id",
       "/staff",
-      "/wishlist"
+      "/wishlist",
+      "/brand/$asset",
+      "/favicon.ico",
+      "/site.webmanifest",
+      "/policies/$page"
     ],
     "extra": [
       "/product/aerodry-training-tee",
