@@ -22,8 +22,8 @@ import type { Product, Variant } from "@/db/schema";
 import { authClient } from "@/lib/auth-client";
 import { useAction } from "@/lib/actions";
 import type { SessionUser } from "@/lib/session";
-export const logo =
-  "https://files.monstarx.app/76bx2ro7p5/public/uploads/chat/7dibmktekn/MacSprots.jpg";
+import macSportLogo from "@/assets/mac-sport-logo.svg";
+export const logo = macSportLogo;
 export const money = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -60,7 +60,7 @@ export function Header({
         <div className="header-inner">
           <Link to="/" aria-label="MAC Sport home" className="brand">
             <span className="logo-crop">
-              <img src={logo} alt="MAC Sport" />
+              <img src={logo} alt="MAC Sport" width={130} height={104} />
             </span>
           </Link>
           <nav className="desktop-nav" aria-label="Main navigation">
@@ -206,9 +206,14 @@ export function Footer() {
     <footer className="footer">
       <div className="container footer-grid">
         <div>
-          <Link to="/" className="footer-wordmark">
-            MAC<span>SPORT</span>
-            <ArrowUpRight size={28} />
+          <Link to="/" className="footer-wordmark" aria-label="MAC Sport home">
+            <img
+              src={logo}
+              alt="MAC Sport"
+              width={150}
+              height={120}
+              loading="lazy"
+            />
           </Link>
           <p>
             For the everyday athlete.

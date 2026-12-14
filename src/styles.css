@@ -117,12 +117,10 @@ main {
   position: relative;
 }
 .logo-crop img {
-  position: absolute;
-  width: 192px;
-  max-width: none;
-  left: -33px;
-  top: -58px;
-  mix-blend-mode: multiply;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 3px;
 }
 .desktop-nav {
   display: flex;
@@ -781,21 +779,14 @@ main {
   padding-bottom: 42px;
 }
 .footer-wordmark {
-  font-size: 32px;
-  letter-spacing: 3px;
-  font-weight: 750;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: inline-flex;
+  width: 150px;
 }
-.footer-wordmark > span {
-  font-size: 9px;
-  letter-spacing: 2px;
-  writing-mode: vertical-rl;
-  font-weight: 400;
-}
-.footer-wordmark > svg {
-  color: #f8781d;
+.footer-wordmark > img {
+  width: 150px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: 3px;
 }
 .footer p {
   font-size: 10px;
@@ -2243,9 +2234,8 @@ main {
   height: 80px;
 }
 .logo-crop img {
-  width: 150px;
-  left: -22px;
-  top: -25px;
+  width: 100%;
+  height: 100%;
 }
 .brand {
   width: 106px;
@@ -2467,9 +2457,6 @@ main {
 .offer-banner h2 span,
 .offer-description > span {
   color: #fff4e8;
-}
-.footer-wordmark > svg {
-  color: #ff8b36;
 }
 .footer p,
 .footer-grid > div > a:not(.footer-wordmark) {
