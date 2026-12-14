@@ -53,7 +53,7 @@ function Home() {
             </span>
           </h1>
           <p>
-            Made for the grind. And everything after.
+            MAC Sport activewear for men and women.
             <br />
             Performance sportswear that moves with you.
           </p>

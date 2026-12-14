@@ -1,20 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { getSessionUser } from "@/lib/session";
 import { useAction } from "@/lib/actions";
 import {
   createSupportTicket,
-  getSupport,
 } from "@/server/store";
 import { getPublicStore } from "@/server/public-store";
+import { getContactContext } from "@/server/public-contact";
 import { Alert } from "@/components/store";
 export const Route = createFileRoute("/contact")({
   loader: async () => {
-    const [viewer, settings] = await Promise.all([
-      getSessionUser(),
+    const [context, settings] = await Promise.all([
+      getContactContext(),
       getPublicStore(),
     ]);
-    return { viewer, settings, tickets: viewer ? await getSupport() : [] };
+    return { ...context, settings };
   },
   component: Contact,
 });

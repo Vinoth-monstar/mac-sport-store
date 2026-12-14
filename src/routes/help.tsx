@@ -17,6 +17,14 @@ function Help() {
         </p>
         {[
           [
+            "Can I add products without an account?",
+            "Yes. Select an available size and add products to your shopping bag without signing in. Sign in when you proceed to checkout; your guest cart is carried into your account.",
+          ],
+          [
+            "Where is MAC Sport based?",
+            "MAC Sport is at 9A, Sarangapani South Street, opposite Seematti Car Parking, Valayapettai Agraharam, Kumbakonam, Tamil Nadu 612001, India.",
+          ],
+          [
             "How do I find my size?",
             "Choose an in-stock size on the product page. Product-specific fit and size notes appear under Size & fit when available. For measurements that are not listed, contact us before ordering.",
           ],

@@ -28,6 +28,7 @@ function About() {
             Your everyday.
           </h2>
           <p>
+            MAC Sport is a sportswear store in Kumbakonam, Tamil Nadu, India.
             Movement looks different for everyone. A morning walk, a training
             session, a busy day on your feet. MAC Sport brings performance
             essentials into the everyday.

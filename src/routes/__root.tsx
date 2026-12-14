@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { seoConfig, seoHead } from "@/lib/monstarx/seo";
 import { Header, Footer } from "@/components/store";
-import { getStoreContext } from "@/server/catalog";
+import { getStoreContext } from "@/server/storefront-context";
 import { getPublicStore } from "@/server/public-store";
 
 import appCss from "../styles.css?url";
