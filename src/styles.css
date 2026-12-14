@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./storefront-motion.css";
 @import "./runway-lookbook.css";
+@import "./product-quick-add.css";
 @theme {
   --font-sans: "Inter", Arial, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;

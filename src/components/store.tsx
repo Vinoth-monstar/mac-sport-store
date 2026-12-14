@@ -23,6 +23,7 @@ import { authClient } from "@/lib/auth-client";
 import { useAction } from "@/lib/actions";
 import type { SessionUser } from "@/lib/session";
 import macSportLogo from "@/assets/mac-sport-logo.svg";
+import { ProductQuickAdd } from "@/components/product-quick-add";
 export const logo = macSportLogo;
 export const money = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -407,6 +408,7 @@ export function ProductCard({ product: p }: { product: CatalogProduct }) {
           </>
         )}
       </div>
+      <ProductQuickAdd product={p} />
     </article>
   );
 }
