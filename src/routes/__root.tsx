@@ -16,7 +16,13 @@ export const Route = createRootRoute({
   // Titles, descriptions, social cards and structured data for every page come from the SEO/GEO tab
   // (src/seo.config.ts). A page that wants its own title sets head() in its own route file.
   head: (ctx) => {
-    const seo = seoHead(ctx);
+    // Resolve parameter routes before consulting owner settings so individual
+    // product URLs can have their own description and sharing card.
+    const leaf = ctx.matches.at(-1);
+    const seo = seoHead({
+      ...ctx,
+      matches: leaf ? [{ ...leaf, fullPath: leaf.pathname }] : ctx.matches,
+    });
     return {
       ...seo,
       links: [
