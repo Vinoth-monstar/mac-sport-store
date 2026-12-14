@@ -1,25 +1,299 @@
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import { ArrowRight, LockKeyhole, ShieldCheck } from 'lucide-react'
-import { getSessionUser } from '@/lib/session'
-import { useAction } from '@/lib/actions'
-import { checkoutInput, shippingFor } from '@/lib/store-input'
-import type { Delivery } from '@/lib/store-input'
-import { validateInput } from '@/lib/monstarx/validation'
-import { getCheckout, inspectPreparedOrder, prepareOrder } from '@/server/checkout'
-import { DeliveryFields } from '@/components/forms'
-import { Alert, Breadcrumb, Empty, money } from '@/components/store'
-
-export const Route = createFileRoute('/checkout')({ beforeLoad: async () => { if (!await getSessionUser()) throw redirect({ to: '/login', search: { next: 'checkout' } }) }, loader: () => getCheckout(), component: Checkout })
+import {
+  createFileRoute,
+  Link,
+  redirect,
+  useNavigate,
+} from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+import { getSessionUser } from "@/lib/session";
+import { useAction } from "@/lib/actions";
+import { checkoutInput } from "@/lib/store-input";
+import type { Delivery } from "@/lib/store-input";
+import { validateInput } from "@/lib/monstarx/validation";
+import { deliveryCharge } from "@/lib/commerce";
+import {
+  getCheckout,
+  inspectPreparedOrder,
+  prepareOrder,
+} from "@/server/checkout";
+import { checkCoupon } from "@/server/store";
+import { DeliveryFields } from "@/components/forms";
+import { Alert, Breadcrumb, Empty, money } from "@/components/store";
+export const Route = createFileRoute("/checkout")({
+  beforeLoad: async () => {
+    if (!(await getSessionUser()))
+      throw redirect({ to: "/login", search: { next: "checkout" } });
+  },
+  loader: () => getCheckout(),
+  component: Checkout,
+});
 function Checkout() {
-  const { viewer, items, profile, pendingId, draftId, connected } = Route.useLoaderData()
-  const navigate = useNavigate()
-  const [delivery, setDelivery] = useState<Delivery>(profile)
-  const [agreed, setAgreed] = useState(false)
-  const [found, setFound] = useState<string | null>(null)
-  const [checked, setChecked] = useState(false)
-  const save = useAction(prepareOrder, { validate: ({ data }) => validateInput(checkoutInput, data), onSuccess: result => { if ('orderId' in result && result.orderId) void navigate({ to: '/orders/$id', params: { id: result.orderId } }) } })
-  const inspect = useAction(inspectPreparedOrder, { refresh: false, onSuccess: result => { setFound(result?.id ?? null); setChecked(true) } })
-  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0); const shipping = shippingFor(subtotal)
-  return <main className="container page"><Breadcrumb current="Checkout"/><div className="eyebrow"><LockKeyhole size={14}/> SECURE CHECKOUT</div><h1 className="page-title">One step closer.</h1><p className="page-intro">Your gear is ready. Delivery is currently available within India.</p>{pendingId ? <section className="panel max-w-2xl"><h2>You already have a saved checkout.</h2><p className="page-intro">Resume or check that order before creating another. This prevents duplicate payments and keeps your reserved sizes together.</p><Link className="btn btn-blue" to="/orders/$id" params={{ id: pendingId }}>View saved order <ArrowRight size={16}/></Link><Link className="btn btn-outline ml-2" to="/cart">Back to bag</Link></section> : !items.length ? <Empty title="Your bag is empty." text="Choose your training essentials before checking out."/> : <div className="two-col"><section className="panel"><h2>Where are we sending your gear?</h2><p className="page-intro text-wrap">Order updates will go to {viewer.email}.</p><form noValidate onSubmit={e => { e.preventDefault(); save.run({ data: { ...delivery, orderId: draftId, agreed } }) }}><fieldset disabled={!save.ready || save.pending || save.uncertain}><DeliveryFields value={delivery} onChange={setDelivery} errors={save.fieldErrors}/><label className="checkbox-label" htmlFor="checkout-terms"><input id="checkout-terms" type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} aria-invalid={!!save.fieldErrors.agreed} aria-describedby={save.fieldErrors.agreed ? 'terms-error' : undefined}/><span>I agree to the <Link to="/help" className="prose-link">shipping, returns and purchase terms</Link>. I understand that payment is completed securely on Stripe.</span></label>{save.fieldErrors.agreed && <p className="field-error" id="terms-error">{save.fieldErrors.agreed}</p>}<button className="btn btn-blue wide-button" type="submit">{save.pending ? 'Saving your order…' : 'Review order & payment'} <ArrowRight size={17}/></button></fieldset><Alert error={save.error}/></form>{save.uncertain && <div className="notice-box"><p>Your order may already be saved. Check it before trying again.</p><button className="btn btn-outline mt-3" onClick={() => inspect.run()}>{inspect.pending ? 'Checking…' : 'Find saved order'}</button><Alert error={inspect.error}/>{found ? <Link to="/orders/$id" params={{ id: found }} className="prose-link block mt-3">Open your saved order →</Link> : checked && <p role="status">No pending order is currently saved. Keep this page open and check again if the connection was interrupted.</p>}</div>}</section><aside className="panel"><h2>Your order</h2>{items.map(i => <div className="order-item" key={i.variantId}><img src={i.image} alt={i.name}/><div>{i.name}<small>{i.size} · Qty {i.quantity}</small></div><span>{money(i.price * i.quantity)}</span></div>)}<div className="summary-line"><span>Subtotal</span><span>{money(subtotal)}</span></div><div className="summary-line"><span>Standard delivery</span><span>{shipping ? money(shipping) : 'FREE'}</span></div><div className="summary-line total"><span>Total</span><span>{money(subtotal + shipping)}</span></div><p className="tax-note">Applicable taxes included. The displayed sale price is already applied.</p>{!connected && <div role="status" className="notice-box"><strong>Stripe is not connected yet.</strong><p className="mt-2">Payments are unavailable until the store connects Stripe. Your bag stays saved, and no payment will be taken.</p></div>}<div className="summary-line"><ShieldCheck size={18}/><span>Card details never touch this store.</span></div><Link to="/cart" className="prose-link text-xs">Edit your bag</Link></aside></div>}</main>
+  const {
+    viewer,
+    items,
+    profile,
+    pendingId,
+    draftId,
+    connected,
+    mode,
+    settings,
+  } = Route.useLoaderData();
+  const navigate = useNavigate();
+  const [delivery, setDelivery] = useState<Delivery>(profile);
+  const [agreed, setAgreed] = useState(false);
+  const [code, setCode] = useState("");
+  const [discount, setDiscount] = useState({ code: "", discount: 0 });
+  const [found, setFound] = useState<string | null>(null);
+  const save = useAction(prepareOrder, {
+    validate: (args) => validateInput(checkoutInput, args?.data),
+    onSuccess: (r) => {
+      if ("orderId" in r && r.orderId)
+        void navigate({ to: "/orders/$id", params: { id: r.orderId } });
+    },
+  });
+  const inspect = useAction(inspectPreparedOrder, {
+    refresh: false,
+    onSuccess: (r) => setFound(r?.id ?? ""),
+  });
+  const coupon = useAction(checkCoupon, {
+    refresh: false,
+    onSuccess: (r) => {
+      if ("discount" in r) setDiscount({ code: r.code, discount: r.discount });
+    },
+  });
+  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const shipping = deliveryCharge(subtotal - discount.discount, settings);
+  return (
+    <main className="container page">
+      <Breadcrumb current="Checkout" />
+      <div className="checkout-steps">
+        <span>01 Bag</span>
+        <strong>02 Delivery</strong>
+        <span>03 Payment</span>
+      </div>
+      <div className="eyebrow">
+        <LockKeyhole size={14} /> SECURE CHECKOUT
+      </div>
+      <h1 className="page-title">Your next move starts here.</h1>
+      <p className="page-intro">
+        Delivery within India. Payments are securely handled by Razorpay.
+      </p>
+      {pendingId ? (
+        <section className="panel">
+          <h2>Your saved checkout is ready.</h2>
+          <p className="page-intro">
+            Check the existing order before creating another payment.
+          </p>
+          <Link
+            className="btn btn-blue"
+            to="/orders/$id"
+            params={{ id: pendingId }}
+          >
+            View saved order <ArrowRight size={16} />
+          </Link>
+        </section>
+      ) : !items.length ? (
+        <Empty
+          title="Your bag is empty."
+          text="Choose your essentials before checking out."
+        />
+      ) : (
+        <div className="two-col">
+          <section className="panel">
+            <h2>Delivery details</h2>
+            <p className="page-intro">
+              Order updates will go to {viewer.email}.
+            </p>
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                save.run({
+                  data: {
+                    ...delivery,
+                    orderId: draftId,
+                    agreed,
+                    couponCode: discount.code,
+                  },
+                });
+              }}
+            >
+              <fieldset
+                disabled={!save.ready || save.pending || save.uncertain}
+              >
+                <DeliveryFields
+                  value={delivery}
+                  onChange={setDelivery}
+                  errors={save.fieldErrors}
+                />
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                  />
+                  <span>
+                    I accept the{" "}
+                    <Link
+                      to="/policies/$page"
+                      params={{ page: "terms" }}
+                      className="prose-link"
+                    >
+                      purchase terms
+                    </Link>
+                    ,{" "}
+                    <Link
+                      to="/policies/$page"
+                      params={{ page: "shipping" }}
+                      className="prose-link"
+                    >
+                      shipping
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      to="/policies/$page"
+                      params={{ page: "returns" }}
+                      className="prose-link"
+                    >
+                      return policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+                {save.fieldErrors.agreed && (
+                  <p className="field-error">{save.fieldErrors.agreed}</p>
+                )}
+                <button
+                  className="btn btn-blue wide-button"
+                  disabled={!connected}
+                  type="submit"
+                >
+                  {save.pending
+                    ? "Saving your order…"
+                    : connected
+                      ? "Review order & payment"
+                      : "Online payments opening soon"}
+                  <ArrowRight size={17} />
+                </button>
+              </fieldset>
+              <Alert error={save.error} />
+            </form>
+            {save.uncertain && (
+              <div className="notice-box">
+                <p>Your order may already be saved.</p>
+                <button
+                  className="btn btn-outline"
+                  disabled={inspect.pending}
+                  onClick={() => inspect.run()}
+                >
+                  Find saved order
+                </button>
+                <Alert error={inspect.error} />
+                {found ? (
+                  <Link
+                    to="/orders/$id"
+                    params={{ id: found }}
+                    className="prose-link block"
+                  >
+                    Open your order →
+                  </Link>
+                ) : found === "" ? (
+                  <p>
+                    No pending order found. Keep this page open and check again
+                    before retrying.
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </section>
+          <aside className="panel">
+            <h2>Your order</h2>
+            {items.map((i) => (
+              <div className="order-item" key={i.variantId}>
+                <img src={i.image} alt={i.name} />
+                <div>
+                  {i.name}
+                  <small>
+                    {i.size} · Qty {i.quantity}
+                  </small>
+                </div>
+                <span>{money(i.price * i.quantity)}</span>
+              </div>
+            ))}
+            <form
+              className="coupon-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                coupon.run({ data: { code, subtotal } });
+              }}
+            >
+              <input
+                aria-label="Coupon code"
+                value={code}
+                maxLength={30}
+                placeholder="Have a coupon?"
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+              />
+              <button disabled={!coupon.ready || coupon.pending} type="submit">
+                {coupon.pending ? "Checking…" : "Apply"}
+              </button>
+            </form>
+            <Alert error={coupon.error} />
+            {discount.discount > 0 && (
+              <div className="success-box">
+                {discount.code} applied{" "}
+                <button
+                  type="button"
+                  className="prose-link"
+                  onClick={() => {
+                    setDiscount({ code: "", discount: 0 });
+                    setCode("");
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+            <div className="summary-line">
+              <span>Subtotal</span>
+              <span>{money(subtotal)}</span>
+            </div>
+            {discount.discount > 0 && (
+              <div className="summary-line">
+                <span>Discount</span>
+                <span>−{money(discount.discount)}</span>
+              </div>
+            )}
+            <div className="summary-line">
+              <span>Delivery</span>
+              <span>{shipping ? money(shipping) : "Free"}</span>
+            </div>
+            <div className="summary-line total">
+              <span>Total</span>
+              <span>{money(subtotal - discount.discount + shipping)}</span>
+            </div>
+            <p className="tax-note">Applicable taxes included.</p>
+            {!connected && (
+              <p className="notice-box">
+                Online payments are being set up. Your shopping bag stays saved.
+              </p>
+            )}
+            {connected && mode === "test" && (
+              <p className="notice-box">
+                Test checkout. No real money will be collected.
+              </p>
+            )}
+            <div className="summary-line">
+              <ShieldCheck size={18} />
+              <span>UPI · Cards · Netbanking</span>
+            </div>
+            <Link to="/cart" className="prose-link">
+              Edit your bag
+            </Link>
+          </aside>
+        </div>
+      )}
+    </main>
+  );
 }

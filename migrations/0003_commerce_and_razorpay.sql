@@ -1,0 +1,61 @@
+-- Additive upgrade: keep existing accounts, inventory, orders and provider IDs.
+ALTER TABLE products ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE products ADD COLUMN fabric TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN fit TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN care TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN size_guide TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN created_at TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN payment_provider TEXT NOT NULL DEFAULT 'stripe';
+ALTER TABLE orders ADD COLUMN razorpay_order_id TEXT;
+ALTER TABLE orders ADD COLUMN razorpay_payment_id TEXT;
+ALTER TABLE orders ADD COLUMN coupon_code TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN courier TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN tracking_number TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN tracking_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN request_type TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN request_reason TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN staff_note TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN refund_id TEXT;
+ALTER TABLE orders ADD COLUMN refund_state TEXT NOT NULL DEFAULT 'none';
+CREATE UNIQUE INDEX unique_razorpay_order ON orders(razorpay_order_id) WHERE razorpay_order_id IS NOT NULL;
+CREATE UNIQUE INDEX unique_razorpay_payment ON orders(razorpay_payment_id) WHERE razorpay_payment_id IS NOT NULL;
+CREATE INDEX customer_orders ON orders(user_id,created_at);
+CREATE INDEX order_items_order ON order_items(order_id);
+CREATE TABLE store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL CHECK(json_valid(value)));
+INSERT INTO store_settings VALUES ('store','{"businessName":"MAC Sport","supportEmail":"info@macsport.in","supportPhone":"+917449111811","businessAddress":"9A, Sarangapani South Street, opposite Seematti Car Parking, Valayapettai Agraharam, Kumbakonam, Tamil Nadu 612001","gstinDraft":"122323232323","gstin":"","shippingFlat":6900,"freeShippingAt":99900,"deliveryEstimate":"","returnDays":7,"paymentsEnabled":false,"policiesApproved":false,"shippingPolicy":"","returnsPolicy":"","termsPolicy":"","privacyPolicy":""}');
+CREATE TABLE coupons (code TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('percent','fixed')), value INTEGER NOT NULL CHECK(value>0 AND (kind!='percent' OR value<=100)), minimum INTEGER NOT NULL DEFAULT 0 CHECK(minimum>=0), max_uses INTEGER NOT NULL DEFAULT 0 CHECK(max_uses>=0), used INTEGER NOT NULL DEFAULT 0 CHECK(used>=0), active INTEGER NOT NULL DEFAULT 1, ends_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE wishlist (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE, product_id TEXT NOT NULL REFERENCES products(id), UNIQUE(user_id,product_id));
+CREATE TABLE order_events (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL REFERENCES orders(id), status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+CREATE INDEX order_events_order ON order_events(order_id,id);
+CREATE TABLE payment_events (id TEXT PRIMARY KEY, kind TEXT NOT NULL, order_id TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE support_tickets (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES user(id),name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'open',created_at TEXT NOT NULL);
+CREATE INDEX support_customer ON support_tickets(user_id,created_at);
+CREATE TABLE stock_changes (id TEXT PRIMARY KEY,variant_id TEXT NOT NULL,actor_id TEXT NOT NULL,previous INTEGER NOT NULL,current INTEGER NOT NULL,created_at TEXT NOT NULL);
+-- 0001 and 0002 both made snapshots. Keep the canonical 0002 rows, and all sole legacy rows.
+DROP TRIGGER IF EXISTS order_snapshot;
+DELETE FROM order_items WHERE EXISTS(SELECT 1 FROM order_items canonical WHERE canonical.id=order_items.order_id||':'||order_items.variant_id AND canonical.order_id=order_items.order_id AND canonical.variant_id=order_items.variant_id AND canonical.price=order_items.price AND canonical.quantity=order_items.quantity AND canonical.id<>order_items.id) AND substr(id,length(order_id)+1,1)='-';
+DROP TRIGGER IF EXISTS validate_pending_order;
+CREATE TRIGGER validate_pending_order BEFORE INSERT ON orders WHEN NEW.status='pending' AND NEW.is_sample=0 BEGIN
+ SELECT CASE WHEN NEW.user_id IS NULL OR NEW.stock_state!='reserved' OR json_valid(NEW.items_json)=0 THEN RAISE(ABORT,'Invalid order') END;
+ SELECT CASE WHEN json_array_length(NEW.items_json)=0 THEN RAISE(ABORT,'Empty order') END;
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM json_each(NEW.items_json) j LEFT JOIN variants v ON v.id=json_extract(j.value,'$.variantId') LEFT JOIN products p ON p.id=v.product_id WHERE v.id IS NULL OR p.active!=1 OR json_extract(j.value,'$.quantity') NOT BETWEEN 1 AND 10 OR json_type(j.value,'$.quantity')!='integer' OR json_extract(j.value,'$.price')!=p.price OR v.stock<json_extract(j.value,'$.quantity')) THEN RAISE(ABORT,'Stock or price changed') END;
+ SELECT CASE WHEN (SELECT count(*) FROM json_each(NEW.items_json))!=(SELECT count(DISTINCT json_extract(value,'$.variantId')) FROM json_each(NEW.items_json)) THEN RAISE(ABORT,'Duplicate size') END;
+ SELECT CASE WHEN NEW.coupon_code='' AND NEW.discount!=0 THEN RAISE(ABORT,'Invalid discount') END;
+ SELECT CASE WHEN NEW.coupon_code!='' AND NOT EXISTS(SELECT 1 FROM coupons c WHERE c.code=NEW.coupon_code AND c.active=1 AND (c.ends_at='' OR c.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) AND (c.max_uses=0 OR c.used<c.max_uses) AND c.minimum<=(SELECT sum(json_extract(value,'$.price')*json_extract(value,'$.quantity')) FROM json_each(NEW.items_json)) AND NEW.discount=min((SELECT sum(json_extract(value,'$.price')*json_extract(value,'$.quantity')) FROM json_each(NEW.items_json)),CASE WHEN c.kind='fixed' THEN c.value ELSE CAST((SELECT sum(json_extract(value,'$.price')*json_extract(value,'$.quantity')) FROM json_each(NEW.items_json))*c.value/100 AS INTEGER) END)) THEN RAISE(ABORT,'Coupon changed') END;
+ SELECT CASE WHEN NEW.total!=NEW.shipping-NEW.discount+(SELECT sum(json_extract(value,'$.price')*json_extract(value,'$.quantity')) FROM json_each(NEW.items_json)) OR NEW.shipping!=CASE WHEN (SELECT sum(json_extract(value,'$.price')*json_extract(value,'$.quantity')) FROM json_each(NEW.items_json))-NEW.discount>=coalesce((SELECT json_extract(value,'$.freeShippingAt') FROM store_settings WHERE key='store'),99900) THEN 0 ELSE coalesce((SELECT json_extract(value,'$.shippingFlat') FROM store_settings WHERE key='store'),6900) END THEN RAISE(ABORT,'Invalid total') END;
+END;
+CREATE TRIGGER reserve_coupon AFTER INSERT ON orders WHEN NEW.status='pending' AND NEW.is_sample=0 AND NEW.coupon_code!='' BEGIN UPDATE coupons SET used=used+1 WHERE code=NEW.coupon_code; END;
+CREATE TRIGGER release_coupon AFTER UPDATE OF status ON orders WHEN OLD.status='pending' AND NEW.status='expired' AND NEW.coupon_code!='' AND NEW.is_sample=0 BEGIN UPDATE coupons SET used=max(0,used-1) WHERE code=NEW.coupon_code; END;
+DROP TRIGGER IF EXISTS complete_paid_order;
+CREATE TRIGGER complete_paid_order AFTER UPDATE OF status ON orders WHEN OLD.status='pending' AND NEW.status='paid' AND NEW.is_sample=0 BEGIN
+ UPDATE orders SET stock_state='sold',paid_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),payment_state='paid' WHERE id=NEW.id;
+ -- Delete fully purchased rows BEFORE decrement: quantity=0 violates the original cart constraint.
+ DELETE FROM cart_items WHERE user_id=NEW.user_id AND quantity<=(SELECT quantity FROM order_items WHERE order_id=NEW.id AND variant_id=cart_items.variant_id);
+ UPDATE cart_items SET quantity=quantity-(SELECT quantity FROM order_items WHERE order_id=NEW.id AND variant_id=cart_items.variant_id) WHERE user_id=NEW.user_id AND variant_id IN(SELECT variant_id FROM order_items WHERE order_id=NEW.id);
+ INSERT OR IGNORE INTO order_notifications(id,order_id,event,state,created_at) VALUES(NEW.id||':paid',NEW.id,'paid','queued',strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+END;
+CREATE TRIGGER order_created_event AFTER INSERT ON orders WHEN NEW.is_sample=0 BEGIN INSERT INTO order_events(order_id,status,created_at) VALUES(NEW.id,NEW.status,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
+CREATE TRIGGER order_status_event AFTER UPDATE OF status ON orders WHEN OLD.status!=NEW.status AND NEW.is_sample=0 BEGIN INSERT INTO order_events(order_id,status,created_at) VALUES(NEW.id,NEW.status,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
+CREATE TRIGGER validate_stock_change BEFORE INSERT ON stock_changes BEGIN SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM variants WHERE id=NEW.variant_id AND stock=NEW.previous) OR NEW.current<0 THEN RAISE(ABORT,'Stock changed; refresh first') END; END;
+CREATE TRIGGER apply_stock_change AFTER INSERT ON stock_changes BEGIN UPDATE variants SET stock=NEW.current WHERE id=NEW.variant_id; END;

@@ -1,51 +1,390 @@
-import { useEffect, useState } from 'react'
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, CheckCircle2, RefreshCw, ShieldCheck } from 'lucide-react'
-import { getSessionUser } from '@/lib/session'
-import { useAction } from '@/lib/actions'
-import { useCheckout } from '@/lib/monstarx/checkout'
-import { cancelUnstartedOrder, checkPayment, getOrder, sendOrderEmail, startPayment } from '@/server/checkout'
-import { Alert, Breadcrumb, money } from '@/components/store'
-
-export const Route = createFileRoute('/orders/$id')({
-  beforeLoad: async () => { if (!await getSessionUser()) throw redirect({ to: '/login' }) },
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { CheckCircle2, RefreshCw, Printer, Truck } from "lucide-react";
+import { getSessionUser } from "@/lib/session";
+import { useAction } from "@/lib/actions";
+import {
+  cancelUnstartedOrder,
+  getOrder,
+  requestOrderHelp,
+  sendOrderEmail,
+} from "@/server/checkout";
+import { Alert, Breadcrumb, money } from "@/components/store";
+import { PaymentButton } from "@/components/payment-button";
+export const Route = createFileRoute("/orders/$id")({
+  beforeLoad: async ({ params }) => {
+    if (!(await getSessionUser()))
+      throw redirect({ to: "/login", search: { order: params.id } });
+  },
   loader: ({ params }) => getOrder({ data: { orderId: params.id } }),
-  errorComponent: () => <main className="container page"><h1 className="page-title">Order unavailable.</h1><p className="page-intro">This order may not belong to your account, or its status could not be loaded.</p><Link className="btn btn-blue" to="/account">Back to your account</Link></main>,
+  errorComponent: () => (
+    <main className="container page">
+      <h1 className="page-title">Order unavailable.</h1>
+      <p className="page-intro">
+        Sign in to the account that placed this order.
+      </p>
+      <Link className="btn btn-blue" to="/account">
+        Your account
+      </Link>
+    </main>
+  ),
   component: OrderPage,
-})
-type Snapshot = Awaited<ReturnType<typeof getOrder>>
+});
+type Snapshot = Awaited<ReturnType<typeof getOrder>>;
 function OrderPage() {
-  const initial = Route.useLoaderData()
-  return <OrderDetails key={initial.order.id} initial={initial}/>
+  const initial = Route.useLoaderData();
+  return <OrderDetails key={initial.order.id} initial={initial} />;
 }
 function OrderDetails({ initial }: { initial: Snapshot }) {
-  const [snapshot, setSnapshot] = useState(initial)
-  const [agreed, setAgreed] = useState(false)
-  const [warning, setWarning] = useState<string | null>(null)
-  const navigate = useNavigate()
-  const orderId = initial.order.id
-  const inspect = useAction(getOrder, { refresh: false, onSuccess: setSnapshot })
-  const inspectOrder = () => inspect.run({ data: { orderId } })
-  const payment = useCheckout(startPayment, { reconcile: checkPayment, onReconciled: inspectOrder })
-  // Recovery replays the SAME saved parameters and key, never creates a replacement attempt.
-  const recover = useCheckout(startPayment, { reconcile: checkPayment, onReconciled: inspectOrder })
-  const cancel = useAction(cancelUnstartedOrder, { onSuccess: result => { if ('success' in result) void navigate({ to: '/checkout' }) } })
-  const email = useAction(sendOrderEmail, { onSuccess: result => { setWarning(result.warning); inspectOrder() } })
-  useEffect(() => { setSnapshot(initial) }, [initial])
+  const [snapshot, setSnapshot] = useState(initial);
+  const [requestType, setRequestType] = useState<"cancellation" | "return">(
+    "cancellation",
+  );
+  const [reason, setReason] = useState("");
+  useEffect(() => setSnapshot(initial), [initial]);
+  const inspect = useAction(getOrder, {
+    refresh: false,
+    onSuccess: setSnapshot,
+  });
+  const refresh = () => inspect.run({ data: { orderId: initial.order.id } });
+  const cancel = useAction(cancelUnstartedOrder, { onSuccess: refresh });
+  const email = useAction(sendOrderEmail, { onSuccess: refresh });
+  const request = useAction(requestOrderHelp, { onSuccess: refresh });
   useEffect(() => {
-    const focus = () => inspect.run({ data: { orderId } })
-    const visible = () => { if (document.visibilityState === 'visible') focus() }
-    window.addEventListener('focus', focus)
-    document.addEventListener('visibilitychange', visible)
-    return () => { window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', visible) }
-  }, [orderId])
-  const { order, items, notifications, connected, canRecover, unstarted } = snapshot
-  const complete = !!order.paidAt || snapshot.payment.state === 'complete'
-  const expired = snapshot.payment.state === 'expired' && snapshot.payment.canStartNewAttempt
-  const processing = snapshot.payment.state === 'processing'
-  const unknown = !unstarted && snapshot.payment.state === 'unknown'
-  const canPay = !complete && !expired && !processing && (!unknown || canRecover)
-  const link = recover.link ?? payment.link
-  const checkoutError = payment.error ?? recover.error
-  return <main className="container page"><Breadcrumb current="Your order"/><div className="flex flex-wrap items-start justify-between gap-4 mb-6"><div><div className="eyebrow">YOUR NEXT MOVE</div><h1 className="page-title">Order {order.id.slice(0, 8).toUpperCase()}</h1><p className="page-intro mb-0">Placed {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(order.createdAt))}</p></div><span className={`status-pill ${order.status}`}>{order.status === 'pending' ? 'Awaiting payment' : order.status.replaceAll('_', ' ')}</span></div><div className="two-col"><div><section className="panel mb-6"><h2>Your gear</h2>{items.map(item => <div className="order-item" key={item.id}><img src={item.image} alt={item.productName}/><div className="text-wrap">{item.productName}<small>Size {item.size} · Qty {item.quantity}</small></div><span>{money(item.price * item.quantity)}</span></div>)}</section><section className="panel"><h2>Delivery details</h2><p className="address-block"><strong>{order.customerName}</strong><br/>{order.address}<br/>{order.city}, {order.state} {order.postcode}<br/>India<br/>{order.phone}<br/>{order.email}</p><p className="tax-note mt-4">Delivery details are fixed for this order. Contact info@macsport.in if you need help.</p></section><div className="account-nav mt-6"><Link to="/account">All orders</Link><Link to="/shop">Continue shopping</Link><Link to="/help">Shipping & returns</Link></div></div><aside><section className="panel"><h2>Order summary</h2><div className="summary-line"><span>Subtotal</span><span>{money(order.total - order.shipping)}</span></div><div className="summary-line"><span>Delivery</span><span>{order.shipping ? money(order.shipping) : 'FREE'}</span></div><div className="summary-line total"><span>Total paid{complete ? '' : ' when confirmed'}</span><span>{money(order.total)}</span></div><p className="tax-note">Inclusive of applicable taxes. No payment is confirmed by a return link alone.</p>{complete ? <div className="success-box"><CheckCircle2 size={22}/><span>Payment verified. Your order is {order.status === 'paid' ? 'confirmed' : order.status}.</span></div> : expired ? <div className="notice-box"><p>{order.paymentState === 'cancelled_before_payment' ? 'Cancelled before payment started.' : 'Stripe confirmed this checkout has expired.'} Your reserved stock has been released.</p><Link to="/checkout" className="prose-link">Return to checkout for a new order</Link></div> : <><div className="notice-box">{unstarted ? 'Your order is saved and these sizes are reserved. Payment has not started yet.' : processing ? 'Stripe is still processing this payment. Do not start another order.' : unknown ? 'The payment outcome is not confirmed. Check this saved order before making another payment.' : 'Your checkout is saved. Resume the same payment securely with Stripe.'}</div>{!connected && <p role="status" className="notice-box">Stripe is not connected yet. Payments will be available once the store connects Stripe. Your order is saved.</p>}{canPay && connected && <><label className="checkbox-label"><input type="checkbox" checked={agreed} disabled={!payment.ready} onChange={e => setAgreed(e.target.checked)}/><span>I agree to the <Link className="prose-link" to="/help">purchase, shipping and returns terms</Link>.</span></label>{!agreed && <p className="tax-note">Accept the purchase terms to enable secure payment.</p>}<button className="btn btn-blue wide-button" disabled={!payment.canStart || !agreed} onClick={() => payment.run({ data: { orderId, agreed: true } })}>{payment.pending ? 'Preparing secure payment…' : canRecover && !unstarted ? 'Recover saved payment request' : unstarted ? 'Pay securely with Stripe' : 'Check & resume payment'} <ArrowRight size={16}/></button></>}{link && <a {...link} className="btn btn-navy wide-button">Continue to Stripe <ArrowRight size={16}/></a>}{(payment.status === 'unknown' || payment.status === 'processing') && <button className="btn btn-outline wide-button" onClick={() => payment.check()}>{payment.pending ? 'Checking…' : 'Check the existing payment'}</button>}{canRecover && payment.status === 'unknown' && <div className="notice-box"><p>Recovering uses your original saved request, not a new payment. If this remains uncertain, contact the store with your order number.</p><button className="btn btn-outline wide-button" disabled={!recover.canStart || !agreed} onClick={() => recover.run({ data: { orderId, agreed: true } })}>{recover.pending ? 'Recovering original request…' : 'Recover original request once'}</button></div>}{checkoutError && <p className="error-box" role="alert">{checkoutError === 'configuration' ? 'Stripe is not connected yet. Your order is saved.' : 'We could not confirm the payment. Check this saved order before continuing. Do not start a different payment.'}</p>}{unstarted && <button className="prose-link text-xs mt-5" disabled={!cancel.ready || cancel.uncertain} onClick={() => cancel.run({ data: { orderId } })}>{cancel.pending ? 'Cancelling…' : 'Cancel before payment & edit bag'}</button>}<Alert error={cancel.error}/></>}<button className="btn btn-outline wide-button" disabled={!inspect.ready} onClick={inspectOrder}><RefreshCw size={14}/>{inspect.pending ? 'Checking saved order…' : 'Refresh order status'}</button><Alert error={inspect.error}/>{(payment.status === 'complete' || recover.status === 'complete') && !complete && <p className="notice-box">Payment has been checked. Refresh your saved order for its latest status.</p>}<div className="summary-line"><ShieldCheck size={15}/><span>Hosted securely by Stripe</span></div></section>{complete && <section className="panel mt-6"><h2>Order notifications</h2>{notifications.map(n => <p key={n.event} className="address-block">{n.event === 'paid' ? 'Order confirmation' : n.event}: {n.state === 'sent' ? 'Email sent' : n.state === 'queued' ? 'Ready to send' : n.state === 'skipped' ? 'Address cannot receive email' : 'Delivery not confirmed — check your inbox'}</p>)}{notifications.some(n => n.state === 'queued') && <button className="btn btn-outline wide-button" disabled={!email.ready || email.uncertain} onClick={() => email.run({ data: { orderId } })}>{email.pending ? 'Sending confirmation…' : 'Send pending order email'}</button>}<Alert error={email.error}/>{warning && <p className="notice-box" role="status">{warning}</p>}</section>}</aside></div></main>
+    const focus = () => refresh();
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, [initial.order.id]);
+  const {
+    order: o,
+    items,
+    notifications,
+    events,
+    payment,
+    availability,
+    unstarted,
+    settings,
+    legacyUrl,
+  } = snapshot;
+  const paid = !!o.paidAt;
+  return (
+    <main className="container page receipt">
+      <Breadcrumb current="Your order" />
+      <header className="order-page-head">
+        <div>
+          <div className="eyebrow">MAC SPORT / YOUR ORDER</div>
+          <h1 className="page-title">#{o.id.slice(0, 8).toUpperCase()}</h1>
+          <p className="page-intro">
+            {new Intl.DateTimeFormat("en-IN", {
+              dateStyle: "long",
+              timeZone: "Asia/Kolkata",
+            }).format(new Date(o.createdAt))}
+          </p>
+        </div>
+        <span className={`status-pill ${o.status}`}>
+          {o.status === "pending"
+            ? "Awaiting payment"
+            : o.status.replaceAll("_", " ")}
+        </span>
+      </header>
+      <div className="two-col">
+        <div>
+          <section className="panel">
+            <h2>Your gear</h2>
+            {items.map((i) => (
+              <div className="order-item" key={i.id}>
+                <img src={i.image} alt={i.productName} />
+                <div>
+                  {i.productName}
+                  <small>
+                    Size {i.size} · Quantity {i.quantity}
+                  </small>
+                </div>
+                <span>{money(i.price * i.quantity)}</span>
+              </div>
+            ))}
+          </section>
+          <section className="panel mt-6">
+            <h2>Order journey</h2>
+            <ol className="timeline">
+              {events.map((e) => (
+                <li key={e.id}>
+                  <span className="timeline-dot" />
+                  <div>
+                    <strong>
+                      {e.status === "pending"
+                        ? "Order saved"
+                        : e.status.replaceAll("_", " ")}
+                    </strong>
+                    <small>
+                      {new Intl.DateTimeFormat("en-IN", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                        timeZone: "Asia/Kolkata",
+                      }).format(new Date(e.createdAt))}
+                    </small>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {o.trackingNumber && (
+              <div className="notice-box">
+                <Truck size={20} />
+                <p>
+                  {o.courier} · {o.trackingNumber}
+                </p>
+                {o.trackingUrl && (
+                  <a
+                    href={o.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="prose-link"
+                  >
+                    Track your parcel →
+                  </a>
+                )}
+              </div>
+            )}
+          </section>
+          <section className="panel mt-6">
+            <h2>Delivery address</h2>
+            <p className="address-block">
+              <strong>{o.customerName}</strong>
+              <br />
+              {o.address}
+              <br />
+              {o.city}, {o.state} {o.postcode}
+              <br />
+              India
+              <br />
+              {o.phone}
+              <br />
+              {o.email}
+            </p>
+          </section>
+          {paid && (
+            <section className="panel mt-6 no-print">
+              <h2>Need help with this order?</h2>
+              {o.requestType ? (
+                <p className="notice-box">
+                  Your {o.requestType} request is with the store. Reason:{" "}
+                  {o.requestReason}
+                </p>
+              ) : !["refunded", "refund_pending", "return_received"].includes(
+                  o.status,
+                ) ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    request.run({
+                      data: { orderId: o.id, type: requestType, reason },
+                    });
+                  }}
+                >
+                  <label className="form-field">
+                    Request
+                    <select
+                      value={requestType}
+                      onChange={(e) =>
+                        setRequestType(e.target.value as typeof requestType)
+                      }
+                    >
+                      <option value="cancellation">Request cancellation</option>
+                      {o.status === "delivered" && (
+                        <option value="return">Request a return</option>
+                      )}
+                    </select>
+                  </label>
+                  <label className="form-field mt-4">
+                    Tell us what happened
+                    <textarea
+                      required
+                      minLength={10}
+                      maxLength={2000}
+                      rows={3}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </label>
+                  <p className="tax-note mt-3">
+                    Requests are reviewed against the{" "}
+                    <Link
+                      to="/policies/$page"
+                      params={{ page: "returns" }}
+                      className="prose-link"
+                    >
+                      store policy
+                    </Link>
+                    . A request does not automatically cancel or refund an
+                    order.
+                  </p>
+                  <button
+                    className="btn btn-outline mt-4"
+                    disabled={
+                      !request.ready || request.pending || request.uncertain
+                    }
+                  >
+                    {request.pending ? "Submitting…" : "Submit request"}
+                  </button>
+                  <Alert error={request.error} />
+                </form>
+              ) : (
+                <p className="page-intro">
+                  Contact {settings.supportEmail} and include your order number.
+                </p>
+              )}
+            </section>
+          )}
+        </div>
+        <aside>
+          <section className="panel">
+            <h2>Order summary</h2>
+            <div className="summary-line">
+              <span>Items</span>
+              <span>{money(o.total - o.shipping + o.discount)}</span>
+            </div>
+            {o.discount > 0 && (
+              <div className="summary-line">
+                <span>Discount · {o.couponCode}</span>
+                <span>−{money(o.discount)}</span>
+              </div>
+            )}
+            <div className="summary-line">
+              <span>Delivery</span>
+              <span>{o.shipping ? money(o.shipping) : "Free"}</span>
+            </div>
+            <div className="summary-line total">
+              <span>{paid ? "Total paid" : "Total"}</span>
+              <span>{money(o.total)}</span>
+            </div>
+            <p className="tax-note">Inclusive of applicable taxes.</p>
+            {paid ? (
+              <div className="success-box">
+                <CheckCircle2 size={20} />
+                Payment verified
+              </div>
+            ) : o.status === "expired" ? (
+              <div className="notice-box">
+                This checkout is closed. Your reserved stock was released.
+                <Link className="prose-link block" to="/checkout">
+                  Return to checkout →
+                </Link>
+              </div>
+            ) : (
+              <div className="no-print">
+                {availability.mode === "test" && availability.configured && (
+                  <p className="notice-box">
+                    Test checkout · No real payment is collected.
+                  </p>
+                )}
+                {payment === "unknown" || payment === "processing" ? (
+                  <p className="notice-box">
+                    {payment === "unknown"
+                      ? "Payment status could not be confirmed. Refresh this saved order before continuing."
+                      : "Your payment is being processed. Please wait for confirmation."}
+                  </p>
+                ) : null}
+                {o.paymentProvider === "razorpay" &&
+                  availability.connected &&
+                  !["processing", "expired"].includes(payment) && (
+                    <PaymentButton
+                      orderId={o.id}
+                      amount={money(o.total)}
+                      onRefresh={refresh}
+                    />
+                  )}{" "}
+                {!availability.connected &&
+                  o.paymentProvider === "razorpay" && (
+                    <p className="notice-box">
+                      Online payments are not available yet. Your saved order is
+                      here.
+                    </p>
+                  )}
+                {legacyUrl && (
+                  <a
+                    href={legacyUrl}
+                    className="btn btn-outline wide-button"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Resume original Stripe payment
+                  </a>
+                )}
+                {unstarted && (
+                  <button
+                    className="prose-link mt-4"
+                    disabled={
+                      !cancel.ready || cancel.pending || cancel.uncertain
+                    }
+                    onClick={() => cancel.run({ data: { orderId: o.id } })}
+                  >
+                    Cancel checkout & edit bag
+                  </button>
+                )}
+                <Alert error={cancel.error} />
+              </div>
+            )}
+            {o.refundState !== "none" && (
+              <p className="notice-box">
+                Refund: {o.refundState}
+                {o.refundId ? ` · ${o.refundId}` : ""}. Bank credit timing
+                depends on the payment provider.
+              </p>
+            )}
+            <div className="no-print">
+              <button
+                className="btn btn-outline wide-button"
+                disabled={!inspect.ready || inspect.pending}
+                onClick={refresh}
+              >
+                <RefreshCw size={15} />
+                {inspect.pending ? "Checking…" : "Refresh order status"}
+              </button>
+              <Alert error={inspect.error} />
+              {paid && (
+                <button
+                  className="btn btn-outline wide-button"
+                  onClick={() => window.print()}
+                >
+                  <Printer size={16} />
+                  Print order receipt
+                </button>
+              )}
+            </div>
+          </section>
+          {paid && notifications.length > 0 && (
+            <section className="panel mt-6 no-print">
+              <h2>Email updates</h2>
+              {notifications.map((n) => (
+                <p key={n.event} className="address-block">
+                  {n.event}: {n.state}
+                </p>
+              ))}
+              {notifications.some((n) => n.state === "queued") && (
+                <button
+                  className="btn btn-outline wide-button"
+                  disabled={!email.ready || email.pending || email.uncertain}
+                  onClick={() => email.run({ data: { orderId: o.id } })}
+                >
+                  Send pending confirmation
+                </button>
+              )}
+              <Alert error={email.error} />
+            </section>
+          )}
+          <div className="receipt-business">
+            <strong>{settings.businessName}</strong>
+            {settings.businessAddress && <p>{settings.businessAddress}</p>}
+            {settings.gstin && <p>GSTIN: {settings.gstin}</p>}
+            <p>{settings.supportEmail}</p>
+            <p>Order reference: {o.id}</p>
+          </div>
+        </aside>
+      </div>
+      <nav className="account-nav mt-6 no-print">
+        <Link to="/account">All orders</Link>
+        <Link to="/shop">Continue shopping</Link>
+      </nav>
+    </main>
+  );
 }

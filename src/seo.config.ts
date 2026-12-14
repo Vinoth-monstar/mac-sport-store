@@ -57,6 +57,9 @@ export const seo: SeoConfig = {
       "title": "Performance Sportswear for Your Everyday Athlete"
     },
     {
+      "path": "/about"
+    },
+    {
       "path": "/account",
       "title": "Your Account & Orders"
     },
@@ -67,6 +70,9 @@ export const seo: SeoConfig = {
     {
       "path": "/checkout",
       "title": "Secure Checkout"
+    },
+    {
+      "path": "/contact"
     },
     {
       "path": "/forgot-password",
@@ -86,6 +92,9 @@ export const seo: SeoConfig = {
     {
       "path": "/orders/$id",
       "title": "Your Order"
+    },
+    {
+      "path": "/policies/$page"
     },
     {
       "path": "/product/$slug",
@@ -112,32 +121,44 @@ export const seo: SeoConfig = {
     {
       "path": "/staff",
       "title": "Store Management"
+    },
+    {
+      "path": "/wishlist"
     }
   ],
   "paths": [
     "/",
+    "/about",
     "/account",
     "/cart",
     "/checkout",
+    "/contact",
     "/forgot-password",
     "/help",
     "/llms.txt",
     "/login",
     "/orders/$id",
+    "/policies/$page",
     "/product/$slug",
     "/reset-password",
     "/robots.txt",
     "/shop",
     "/signup",
     "/sitemap.xml",
-    "/staff"
+    "/staff",
+    "/wishlist"
   ],
   "privatePaths": [
+    "/",
     "/account",
     "/cart",
     "/checkout",
+    "/contact",
     "/orders/$id",
-    "/product/$slug"
+    "/product/$slug",
+    "/shop",
+    "/staff",
+    "/wishlist"
   ]
 }
 
