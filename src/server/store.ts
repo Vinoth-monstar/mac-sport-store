@@ -4,11 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/session.server";
 import { coupons, products, supportTickets, wishlist } from "@/db/schema";
-import { readStoreSettings } from "@/lib/store-settings.server";
 import { couponDiscount } from "@/lib/commerce";
-export const getPublicStore = createServerFn({ method: "GET" }).handler(
-  async () => ({ ...(await readStoreSettings()), gstinDraft: "" }),
-);
 export const getWishlist = createServerFn({ method: "GET" }).handler(
   async () => {
     const viewer = await requireUser();

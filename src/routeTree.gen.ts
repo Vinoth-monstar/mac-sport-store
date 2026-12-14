@@ -15,6 +15,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FaviconDoticoRouteImport } from './routes/favicon[.]ico'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -23,9 +24,11 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SiteDotwebmanifestRouteImport } from './routes/site[.]webmanifest'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as BrandAssetRouteImport } from './routes/brand.$asset'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as PoliciesPageRouteImport } from './routes/policies.$page'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -63,6 +66,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaviconDoticoRoute = FaviconDoticoRouteImport.update({
+  id: '/favicon.ico',
+  path: '/favicon.ico',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -105,6 +113,11 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SiteDotwebmanifestRoute = SiteDotwebmanifestRouteImport.update({
+  id: '/site.webmanifest',
+  path: '/site.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -118,6 +131,11 @@ const StaffRoute = StaffRouteImport.update({
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrandAssetRoute = BrandAssetRouteImport.update({
+  id: '/brand/$asset',
+  path: '/brand/$asset',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersIdRoute = OrdersIdRouteImport.update({
@@ -168,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/favicon.ico': typeof FaviconDoticoRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -176,9 +195,11 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
+  '/site.webmanifest': typeof SiteDotwebmanifestRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/staff': typeof StaffRoute
   '/wishlist': typeof WishlistRoute
+  '/brand/$asset': typeof BrandAssetRoute
   '/orders/$id': typeof OrdersIdRoute
   '/policies/$page': typeof PoliciesPageRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -195,6 +216,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/favicon.ico': typeof FaviconDoticoRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -203,9 +225,11 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
+  '/site.webmanifest': typeof SiteDotwebmanifestRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/staff': typeof StaffRoute
   '/wishlist': typeof WishlistRoute
+  '/brand/$asset': typeof BrandAssetRoute
   '/orders/$id': typeof OrdersIdRoute
   '/policies/$page': typeof PoliciesPageRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -223,6 +247,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/favicon.ico': typeof FaviconDoticoRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -231,9 +256,11 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
+  '/site.webmanifest': typeof SiteDotwebmanifestRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/staff': typeof StaffRoute
   '/wishlist': typeof WishlistRoute
+  '/brand/$asset': typeof BrandAssetRoute
   '/orders/$id': typeof OrdersIdRoute
   '/policies/$page': typeof PoliciesPageRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -252,6 +279,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/contact'
+    | '/favicon.ico'
     | '/forgot-password'
     | '/help'
     | '/llms.txt'
@@ -260,9 +288,11 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/shop'
     | '/signup'
+    | '/site.webmanifest'
     | '/sitemap.xml'
     | '/staff'
     | '/wishlist'
+    | '/brand/$asset'
     | '/orders/$id'
     | '/policies/$page'
     | '/product/$slug'
@@ -279,6 +309,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/contact'
+    | '/favicon.ico'
     | '/forgot-password'
     | '/help'
     | '/llms.txt'
@@ -287,9 +318,11 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/shop'
     | '/signup'
+    | '/site.webmanifest'
     | '/sitemap.xml'
     | '/staff'
     | '/wishlist'
+    | '/brand/$asset'
     | '/orders/$id'
     | '/policies/$page'
     | '/product/$slug'
@@ -306,6 +339,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/contact'
+    | '/favicon.ico'
     | '/forgot-password'
     | '/help'
     | '/llms.txt'
@@ -314,9 +348,11 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/shop'
     | '/signup'
+    | '/site.webmanifest'
     | '/sitemap.xml'
     | '/staff'
     | '/wishlist'
+    | '/brand/$asset'
     | '/orders/$id'
     | '/policies/$page'
     | '/product/$slug'
@@ -334,6 +370,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
+  FaviconDoticoRoute: typeof FaviconDoticoRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HelpRoute: typeof HelpRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -342,9 +379,11 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   ShopRoute: typeof ShopRoute
   SignupRoute: typeof SignupRoute
+  SiteDotwebmanifestRoute: typeof SiteDotwebmanifestRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StaffRoute: typeof StaffRoute
   WishlistRoute: typeof WishlistRoute
+  BrandAssetRoute: typeof BrandAssetRoute
   OrdersIdRoute: typeof OrdersIdRoute
   PoliciesPageRoute: typeof PoliciesPageRoute
   ProductSlugRoute: typeof ProductSlugRoute
@@ -397,6 +436,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favicon.ico': {
+      id: '/favicon.ico'
+      path: '/favicon.ico'
+      fullPath: '/favicon.ico'
+      preLoaderRoute: typeof FaviconDoticoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -455,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/site.webmanifest': {
+      id: '/site.webmanifest'
+      path: '/site.webmanifest'
+      fullPath: '/site.webmanifest'
+      preLoaderRoute: typeof SiteDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -474,6 +527,13 @@ declare module '@tanstack/react-router' {
       path: '/wishlist'
       fullPath: '/wishlist'
       preLoaderRoute: typeof WishlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brand/$asset': {
+      id: '/brand/$asset'
+      path: '/brand/$asset'
+      fullPath: '/brand/$asset'
+      preLoaderRoute: typeof BrandAssetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orders/$id': {
@@ -542,6 +602,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
+  FaviconDoticoRoute: FaviconDoticoRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HelpRoute: HelpRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
@@ -550,9 +611,11 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   ShopRoute: ShopRoute,
   SignupRoute: SignupRoute,
+  SiteDotwebmanifestRoute: SiteDotwebmanifestRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StaffRoute: StaffRoute,
   WishlistRoute: WishlistRoute,
+  BrandAssetRoute: BrandAssetRoute,
   OrdersIdRoute: OrdersIdRoute,
   PoliciesPageRoute: PoliciesPageRoute,
   ProductSlugRoute: ProductSlugRoute,

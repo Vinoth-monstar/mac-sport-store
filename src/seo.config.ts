@@ -72,6 +72,9 @@ export const seo: SeoConfig = {
       "title": "Your Account & Orders"
     },
     {
+      "path": "/brand/$asset"
+    },
+    {
       "path": "/cart",
       "title": "Your Shopping Bag"
     },
@@ -81,6 +84,9 @@ export const seo: SeoConfig = {
     },
     {
       "path": "/contact"
+    },
+    {
+      "path": "/favicon.ico"
     },
     {
       "path": "/forgot-password",
@@ -124,6 +130,9 @@ export const seo: SeoConfig = {
       "title": "Create Your Account"
     },
     {
+      "path": "/site.webmanifest"
+    },
+    {
       "path": "/sitemap.xml"
     },
     {
@@ -138,9 +147,11 @@ export const seo: SeoConfig = {
     "/",
     "/about",
     "/account",
+    "/brand/$asset",
     "/cart",
     "/checkout",
     "/contact",
+    "/favicon.ico",
     "/forgot-password",
     "/help",
     "/llms.txt",
@@ -152,6 +163,7 @@ export const seo: SeoConfig = {
     "/robots.txt",
     "/shop",
     "/signup",
+    "/site.webmanifest",
     "/sitemap.xml",
     "/staff",
     "/wishlist"
@@ -160,9 +172,11 @@ export const seo: SeoConfig = {
     "/",
     "/about",
     "/account",
+    "/brand/$asset",
     "/cart",
     "/checkout",
     "/contact",
+    "/favicon.ico",
     "/forgot-password",
     "/help",
     "/llms.txt",
@@ -174,6 +188,7 @@ export const seo: SeoConfig = {
     "/robots.txt",
     "/shop",
     "/signup",
+    "/site.webmanifest",
     "/sitemap.xml",
     "/staff",
     "/wishlist"

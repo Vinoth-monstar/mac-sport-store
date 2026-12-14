@@ -4,9 +4,9 @@ import { getSessionUser } from "@/lib/session";
 import { useAction } from "@/lib/actions";
 import {
   createSupportTicket,
-  getPublicStore,
   getSupport,
 } from "@/server/store";
+import { getPublicStore } from "@/server/public-store";
 import { Alert } from "@/components/store";
 export const Route = createFileRoute("/contact")({
   loader: async () => {

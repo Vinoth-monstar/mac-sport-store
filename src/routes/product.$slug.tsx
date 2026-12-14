@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { imageList } from "@/lib/commerce";
-import { getProductReviews } from "@/server/reviews";
+import { getProductReviews } from "@/server/public-reviews";
 import { ProductReviews } from "@/components/product-reviews";
 import { ArrowUpRight, ShoppingBag, Truck } from "lucide-react";
 import { getCatalog } from "@/server/catalog";
@@ -42,7 +42,6 @@ export const Route = createFileRoute("/product/$slug")({
           ? `${loaderData.product.name} · MAC Sport`
           : "MAC Sport",
       },
-      { name: "description", content: loaderData?.product.description ?? "" },
     ],
   }),
   component: ProductPage,

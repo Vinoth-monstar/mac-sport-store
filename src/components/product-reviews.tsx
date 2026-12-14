@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAction } from "@/lib/actions";
-import { submitReview, type getProductReviews } from "@/server/reviews";
+import { submitReview } from "@/server/reviews";
+import type { getProductReviews } from "@/server/public-reviews";
 import { Alert } from "./store";
 export function ProductReviews({
   productId,

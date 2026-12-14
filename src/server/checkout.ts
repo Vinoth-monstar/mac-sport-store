@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/lib/session.server";
@@ -18,24 +18,9 @@ import {
   paymentAvailability,
   readStoreSettings,
 } from "@/lib/store-settings.server";
+import { expireUnstartedOrders } from "@/lib/order-expiry.server";
 import { findCoupon } from "./store";
 
-export async function expireUnstartedOrders() {
-  const db = await getDb();
-  await db
-    .update(orders)
-    .set({ status: "expired", paymentState: "cancelled_before_payment" })
-    .where(
-      and(
-        eq(orders.status, "pending"),
-        eq(orders.paymentProvider, "razorpay"),
-        eq(orders.paymentState, "unstarted"),
-        isNull(orders.attemptAt),
-        isNull(orders.razorpayOrderId),
-        lt(orders.createdAt, new Date(Date.now() - 30 * 60000).toISOString()),
-      ),
-    );
-}
 async function checkoutRows(userId: string) {
   return (await getDb())
     .select({

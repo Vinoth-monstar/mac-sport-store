@@ -8,7 +8,7 @@ import {
 import { seoConfig, seoHead } from "@/lib/monstarx/seo";
 import { Header, Footer } from "@/components/store";
 import { getStoreContext } from "@/server/catalog";
-import { getPublicStore } from "@/server/store";
+import { getPublicStore } from "@/server/public-store";
 
 import appCss from "../styles.css?url";
 
@@ -21,6 +21,10 @@ export const Route = createRootRoute({
       ...seo,
       links: [
         ...seo.links,
+        { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
+        { rel: "icon", type: "image/png", sizes: "32x32", href: "/brand/mac-sport-icon-32.png" },
+        { rel: "apple-touch-icon", sizes: "180x180", href: "/brand/mac-sport-icon-180.png" },
+        { rel: "manifest", href: "/site.webmanifest" },
         { rel: "stylesheet", href: appCss },
         {
           rel: "stylesheet",

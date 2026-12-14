@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { getPublicStore } from "@/server/store";
+import { getPublicStore } from "@/server/public-store";
 import { money } from "@/components/store";
 const titles = {
   shipping: "Shipping & delivery",

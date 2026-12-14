@@ -6,7 +6,7 @@ import { resolveCartOwner } from "@/lib/cart-owner.server";
 import { cartItems, products, user, variants, wishlist } from "@/db/schema";
 export const getCatalog = createServerFn({ method: "GET" }).handler(
   async () => {
-    const { expireUnstartedOrders } = await import("./checkout");
+    const { expireUnstartedOrders } = await import("@/lib/order-expiry.server");
     await expireUnstartedOrders();
     const db = await getDb();
     const [items, sizes] = await Promise.all([
