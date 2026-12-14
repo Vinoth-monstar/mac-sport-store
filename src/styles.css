@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./storefront-motion.css";
+@import "./runway-lookbook.css";
 @theme {
   --font-sans: "Inter", Arial, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -3064,4 +3065,7 @@ main {
   }
 }
 /* Keep the banner's height from imposing a wider intrinsic aspect-ratio width. */
-.hero { width:100%;aspect-ratio:auto; }
+.hero {
+  width: 100%;
+  aspect-ratio: auto;
+}

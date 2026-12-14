@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Benefits, ProductCard } from "@/components/store";
 import { getCatalog } from "@/server/catalog";
+import { RunwayLookbook } from "@/components/runway-lookbook";
 import {
   BrandTicker,
   useStorefrontMotion,
@@ -87,6 +88,7 @@ function Home() {
       <div className="container">
         <Benefits />
       </div>
+      <RunwayLookbook products={products} />
       <section className="container top-collections">
         <div className="eyebrow">ONE BRAND. EVERY WAY YOU MOVE.</div>
         <h2>TOP COLLECTIONS</h2>

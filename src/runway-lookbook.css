@@ -1,0 +1,427 @@
+.runway {
+  background: #f2f1ed;
+  color: #1b1b19;
+  padding: 64px 0 20px;
+  overflow: hidden;
+}
+.runway-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  padding-bottom: 40px;
+}
+.runway-heading h2 {
+  font-size: clamp(36px, 4.5vw, 66px);
+  letter-spacing: -2px;
+  line-height: 1.1;
+  font-weight: 650;
+  margin-top: 15px;
+}
+.runway-heading h2 span {
+  color: #b64d0b;
+}
+.runway-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  border-block: 1px solid #d6d4ce;
+}
+.runway-shop {
+  padding: 30px 22px 22px 0;
+  border-right: 1px solid #d6d4ce;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.runway-shop-label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  font-weight: 600;
+  margin-bottom: 25px;
+}
+.runway-shop-label > span {
+  width: 6px;
+  height: 6px;
+  background: #d95608;
+  border-radius: 50%;
+}
+.runway-product-window {
+  height: 345px;
+  position: relative;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+.runway-product {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  height: 168px;
+  border-bottom: 1px solid #d6d4ce;
+  transform: translate3d(0, calc(var(--look-offset) * 168px), 0);
+  opacity: 0.38;
+}
+.runway-product[data-active="true"] {
+  opacity: 1;
+}
+.runway-product:not([data-active="true"]) {
+  pointer-events: none;
+}
+.runway-product img {
+  width: 84px;
+  height: 115px;
+  object-fit: cover;
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+}
+.runway-category {
+  display: block;
+  font-size: 9px;
+  color: #66655e;
+  margin-bottom: 8px;
+}
+.runway-product h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.runway-price {
+  display: block;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.runway-product-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  margin-top: 13px;
+  padding-block: 3px;
+  border-bottom: 1px solid #9f9c92;
+}
+.runway-shop-note {
+  margin-top: auto;
+  padding-top: 25px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #6f6b60;
+}
+.runway-scene {
+  position: relative;
+  min-width: 0;
+}
+.runway-scene-caption {
+  position: absolute;
+  right: 12px;
+  top: 28px;
+  text-align: right;
+  z-index: 25;
+  pointer-events: none;
+}
+.runway-scene-caption > span {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 25px;
+  letter-spacing: 1px;
+}
+.runway-scene-caption p {
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 1px;
+  margin-top: 8px;
+  color: #66655e;
+}
+.runway-stage {
+  height: 480px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+.runway-stage:focus-visible {
+  outline: 2px solid #b64d0b;
+  outline-offset: -4px;
+}
+[data-dragging="true"] .runway-stage {
+  cursor: grabbing;
+}
+.runway-floor {
+  position: absolute;
+  inset: 50% -10% 0;
+  background: radial-gradient(ellipse at 55% 85%, #d9d6cc70, transparent 65%);
+  border-bottom: 1px solid #d3cfc580;
+}
+.runway-look {
+  position: absolute;
+  bottom: 0;
+  width: 42%;
+  max-width: 300px;
+  height: 89%;
+  transform-origin: center bottom;
+  pointer-events: none;
+}
+.runway-look img {
+  width: 100%;
+  height: calc(100% - 32px);
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 100px 100px 4px 4px;
+  mask-image: linear-gradient(#000 90%, transparent);
+  box-shadow: 0 18px 40px #28262118;
+}
+.runway-look > span {
+  display: block;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 14px;
+}
+.runway-controls {
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-left: 30px;
+}
+.runway-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.runway-counter strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.runway-counter > span {
+  color: #77736a;
+}
+.runway-drag-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 10px;
+  color: #66655e;
+}
+.runway-arrows {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.runway-arrows button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #a6a298;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: inherit;
+}
+.runway-arrows button:hover {
+  background: #25241f;
+  color: #fff;
+}
+.runway-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+.runway-status {
+  font-size: 10px;
+  color: #66655e;
+  line-height: 1.6;
+}
+.runway-dots {
+  display: flex;
+}
+.runway-dots button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+}
+.runway-dots button > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a6a298;
+}
+.runway-dots button[aria-current="true"] > span {
+  width: 18px;
+  border-radius: 4px;
+  background: #bc510e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .runway-look {
+    transition:
+      left 750ms cubic-bezier(0.2, 0.75, 0.2, 1),
+      transform 750ms cubic-bezier(0.2, 0.75, 0.2, 1),
+      filter 750ms ease,
+      opacity 600ms ease;
+  }
+  .runway-product {
+    transition:
+      transform 750ms cubic-bezier(0.2, 0.75, 0.2, 1),
+      opacity 600ms ease;
+  }
+  [data-dragging="true"] :is(.runway-look, .runway-product) {
+    transition: none;
+  }
+}
+@media (max-width: 1000px) {
+  .runway-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .runway-product {
+    grid-template-columns: 65px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .runway-product img {
+    width: 65px;
+    height: 105px;
+  }
+  .runway-stage {
+    height: 430px;
+  }
+  .runway-drag-hint {
+    display: none;
+  }
+  .runway-look {
+    width: 48%;
+    height: 79%;
+  }
+}
+@media (max-width: 760px) {
+  .runway {
+    padding-top: 42px;
+  }
+  .runway-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 28px;
+  }
+  .runway-heading h2 {
+    letter-spacing: -1.5px;
+  }
+  .runway-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .runway-shop {
+    grid-row: 2;
+    padding: 18px 0 0;
+    border-right: 0;
+    border-top: 1px solid #d6d4ce;
+  }
+  .runway-shop-label {
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+  .runway-product-window {
+    height: 152px;
+    mask-image: none;
+  }
+  .runway-product {
+    height: 152px;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 18px;
+    border-bottom: 0;
+    transform: translate3d(calc(var(--look-offset) * 100%), 0, 0);
+  }
+  .runway-product img {
+    width: 80px;
+    height: 115px;
+  }
+  .runway-category {
+    font-size: 10px;
+  }
+  .runway-product h3 {
+    font-size: 16px;
+  }
+  .runway-product-link {
+    font-size: 11px;
+    margin-top: 10px;
+  }
+  .runway-shop-note {
+    display: none;
+  }
+  .runway-stage {
+    height: 425px;
+  }
+  .runway-look {
+    width: 43%;
+    height: 86%;
+  }
+  .runway-controls {
+    padding-left: 0;
+    min-height: 72px;
+  }
+  .runway-scene-caption {
+    right: 0;
+    top: 20px;
+  }
+  .runway-scene-caption > span {
+    font-size: 20px;
+  }
+  .runway-scene-caption p {
+    font-size: 7px;
+  }
+  .runway-status > span {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .runway-heading .eyebrow {
+    font-size: 8px;
+    letter-spacing: 1.2px;
+  }
+  .runway-heading h2 {
+    font-size: 34px;
+  }
+  .runway-stage {
+    height: 340px;
+  }
+  .runway-look {
+    height: 78%;
+    width: 48%;
+  }
+  .runway-look img {
+    border-radius: 60px 60px 3px 3px;
+  }
+  .runway-footer {
+    padding-top: 4px;
+  }
+}
+@media print {
+  .runway-stage,
+  .runway-controls,
+  .runway-dots {
+    display: none;
+  }
+  .runway-layout {
+    display: block;
+  }
+  .runway-product:not([data-active="true"]) {
+    display: none;
+  }
+}
