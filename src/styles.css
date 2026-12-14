@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./storefront-motion.css";
 @theme {
   --font-sans: "Inter", Arial, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;

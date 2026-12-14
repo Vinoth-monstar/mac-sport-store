@@ -1,0 +1,330 @@
+/* App-owned motion, using CSS and IntersectionObserver for MonstarX compatibility. */
+.motion-home {
+  --motion-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.motion-home .hero h1 > .hero-line {
+  display: block;
+  overflow: hidden;
+  color: inherit;
+  padding-bottom: 0.07em;
+  margin-bottom: -0.07em;
+}
+.hero-line > span {
+  display: block;
+}
+.motion-home [id] {
+  scroll-margin-top: 125px;
+}
+.motion-home .hero h1 > .hero-line-accent {
+  color: #ff943d;
+}
+
+.brand-ticker {
+  display: flex;
+  align-items: center;
+  background: #ee761a;
+  color: #171717;
+  position: relative;
+  min-height: 72px;
+  padding-right: 68px;
+  overflow: hidden;
+}
+.brand-ticker-window {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.brand-ticker-track {
+  display: flex;
+  width: max-content;
+}
+.brand-ticker-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 100vw;
+  justify-content: space-around;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3vw, 40px);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.brand-ticker-group > span {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding-right: 40px;
+}
+.ticker-star {
+  font-family: var(--font-sans);
+  font-size: 28px;
+}
+.ticker-toggle {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #17171745;
+  border-radius: 50%;
+  background: #ee761a;
+  color: #171717;
+}
+.brand-ticker:has(.ticker-toggle:focus-visible) {
+  outline: 2px solid #171717;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.motion-home) {
+    scroll-behavior: smooth;
+  }
+  .motion-home .hero-line > span {
+    animation: mac-headline-in 950ms var(--motion-ease) both;
+    animation-delay: 80ms;
+  }
+  .motion-home .hero-line:nth-child(2) > span {
+    animation-delay: 190ms;
+  }
+  .motion-home .hero-line:nth-child(3) > span {
+    animation-delay: 300ms;
+  }
+  .motion-home .hero-photo {
+    animation: mac-hero-in 1800ms var(--motion-ease) both;
+    transform-origin: 65% 50%;
+  }
+  .motion-home .hero-content > .eyebrow {
+    animation: mac-fade-in 750ms ease both;
+  }
+  .motion-home .hero-content > p,
+  .motion-home .hero-content > .btn,
+  .motion-home .hero-foot {
+    animation: mac-rise-in 800ms var(--motion-ease) both;
+    animation-delay: 400ms;
+  }
+  .motion-home .hero-content > .btn {
+    animation-delay: 520ms;
+  }
+  .motion-home .hero-foot {
+    animation-delay: 650ms;
+  }
+
+  .brand-ticker-track {
+    animation: mac-ticker 32s linear infinite;
+  }
+  .brand-ticker[data-paused="true"] .brand-ticker-track,
+  .brand-ticker:hover .brand-ticker-track,
+  .brand-ticker:focus-within .brand-ticker-track {
+    animation-play-state: paused;
+  }
+
+  .motion-home [data-motion-state] {
+    transition:
+      opacity 700ms ease var(--reveal-delay, 0ms),
+      transform 800ms var(--motion-ease) var(--reveal-delay, 0ms);
+  }
+  .motion-home [data-motion-state="pending"] {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  .motion-home [data-motion-state="visible"] {
+    opacity: 1;
+    transform: none;
+  }
+  .motion-home [data-motion-state="pending"]:focus-within {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      #ffffff28 50%,
+      transparent 80%
+    );
+    transform: translateX(-120%);
+    transition: transform 600ms ease;
+  }
+  .btn:is(:hover, :focus-visible)::after {
+    transform: translateX(120%);
+  }
+  .btn :is(.lucide-arrow-up-right, .lucide-arrow-right) {
+    transition: transform 280ms var(--motion-ease);
+  }
+  .btn:is(:hover, :focus-visible) .lucide-arrow-up-right {
+    transform: translate(3px, -3px);
+  }
+  .btn:is(:hover, :focus-visible) .lucide-arrow-right {
+    transform: translateX(4px);
+  }
+  .desktop-nav > a::after {
+    content: "";
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 250ms ease;
+  }
+  .desktop-nav > a:is(:hover, :focus-visible)::after {
+    transform: scaleX(1);
+  }
+
+  @supports (animation-timeline: view()) {
+    .motion-home .brand-story > img {
+      animation: mac-editorial-pan linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .product-card {
+    transition: transform 320ms cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+  .product-card:hover,
+  .motion-home .product-card[data-motion-state="visible"]:hover {
+    transform: translateY(-5px);
+    transition-delay: 0ms;
+  }
+  .product-card:hover .product-image > img {
+    transform: scale(1.06);
+  }
+  .rail-card img,
+  .collection-card img,
+  .product-image > img {
+    transition: transform 650ms cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+  .rail-card:hover img,
+  .collection-card:hover img {
+    transform: scale(1.065);
+  }
+  .circle-arrow {
+    transition:
+      background 250ms ease,
+      color 250ms ease,
+      transform 320ms ease;
+  }
+  .collection-card:hover .circle-arrow {
+    transform: rotate(45deg);
+    background: #fff;
+    color: #171717;
+  }
+}
+
+@keyframes mac-headline-in {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes mac-hero-in {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes mac-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mac-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes mac-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes mac-editorial-pan {
+  from {
+    transform: scale(1.1) translateY(-3%);
+  }
+  to {
+    transform: scale(1.1) translateY(3%);
+  }
+}
+
+@media (max-width: 540px) {
+  .motion-home .hero h1 {
+    font-size: clamp(64px, 21.3vw, 83px);
+  }
+  .brand-ticker {
+    min-height: 60px;
+    padding-right: 58px;
+  }
+  .brand-ticker-group > span {
+    gap: 24px;
+    padding-right: 24px;
+  }
+  .ticker-toggle {
+    width: 40px;
+    height: 40px;
+    right: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-home [data-motion-state] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .brand-ticker-track {
+    animation: none !important;
+    transform: none !important;
+  }
+  .brand-ticker-group:nth-child(2),
+  .ticker-toggle {
+    display: none;
+  }
+  .brand-ticker {
+    padding-right: 0;
+  }
+  .brand-ticker-group {
+    font-size: clamp(18px, 3vw, 30px);
+  }
+}
+@media print {
+  .brand-ticker {
+    display: none;
+  }
+  .motion-home [data-motion-state] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

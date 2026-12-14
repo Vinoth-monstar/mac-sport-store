@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -8,6 +9,10 @@ import {
 } from "lucide-react";
 import { Benefits, ProductCard } from "@/components/store";
 import { getCatalog } from "@/server/catalog";
+import {
+  BrandTicker,
+  useStorefrontMotion,
+} from "@/components/storefront-motion";
 export const Route = createFileRoute("/")({
   loader: () => getCatalog(),
   component: Home,
@@ -18,8 +23,10 @@ const editorial =
   "https://files.monstarx.app/76bx2ro7p5/public/images/training-editorial.webp";
 function Home() {
   const products = Route.useLoaderData();
+  const page = useRef<HTMLElement>(null);
+  useStorefrontMotion(page);
   return (
-    <main>
+    <main ref={page} className="motion-home">
       <section className="hero">
         <img
           src={hero}
@@ -33,11 +40,16 @@ function Home() {
           <div className="eyebrow light">
             <span /> THE EVERYDAY ATHLETE COLLECTION
           </div>
-          <h1>
-            MORE
-            <br />
-            THAN A<br />
-            <span>WORKOUT.</span>
+          <h1 aria-label="More than a workout.">
+            <span className="hero-line" aria-hidden="true">
+              <span>MORE</span>
+            </span>
+            <span className="hero-line" aria-hidden="true">
+              <span>THAN A</span>
+            </span>
+            <span className="hero-line hero-line-accent" aria-hidden="true">
+              <span>WORKOUT.</span>
+            </span>
           </h1>
           <p>
             Made for the grind. And everything after.
@@ -56,7 +68,7 @@ function Home() {
         <div className="hero-side">MOVE WITH PURPOSE — MAC SPORT / 2026</div>
         <div className="hero-bottom">
           <span className="hero-index">
-            01 <span>/ 02</span>
+            MAC <span>/ SPORT</span>
           </span>
           <a href="#collections" aria-label="Discover collections">
             <ArrowDown size={17} />
@@ -71,6 +83,7 @@ function Home() {
           </span>
         </div>
       </section>
+      <BrandTicker />
       <div className="container">
         <Benefits />
       </div>
