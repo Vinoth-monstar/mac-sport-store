@@ -6,19 +6,27 @@
 import type { SeoConfig } from '@/lib/monstarx/seo'
 
 export const seo: SeoConfig = {
-  "siteUrl": "",
-  "siteName": "MAC Sport Store",
-  "defaultTitle": "MAC Sport Store",
-  "titleTemplate": "%s · MAC Sport Store",
-  "defaultDescription": "",
-  "keywords": [],
-  "locale": "en",
-  "themeColor": "",
+  "siteUrl": "https://mac-sport-store.monstarx.app",
+  "siteName": "MAC Sport",
+  "defaultTitle": "MAC Sport | Activewear & Sportswear in India",
+  "titleTemplate": "%s | MAC Sport",
+  "defaultDescription": "Discover MAC Sport activewear for men and women. Explore training T-shirts, trackpants, shorts, sets and accessories from Kumbakonam, Tamil Nadu.",
+  "keywords": [
+    "MAC Sport",
+    "sportswear India",
+    "activewear Kumbakonam",
+    "training T-shirts",
+    "trackpants",
+    "training shorts",
+    "women’s activewear"
+  ],
+  "locale": "en-IN",
+  "themeColor": "#d95608",
   "image": null,
   "imageAlt": "",
   "twitterSite": "",
   "twitterCard": "summary_large_image",
-  "indexable": false,
+  "indexable": true,
   "robots": {
     "mode": "allow",
     "disallow": [],
