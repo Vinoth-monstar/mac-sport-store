@@ -23,9 +23,9 @@ These files are always present and cannot be edited. Read them with `read_file`.
 | `src/lib/monstarx/country-data.ts` | `countryData`: live public data of Singapore, Japan, Malaysia, India, Indonesia, the UAE and the Philippines, when the owner switched the country on | Server code only |
 | `src/lib/monstarx/validation.ts` | `validateInput(schema, input)` and `invalidInput(message, fieldErrors)`: safe shared validation results | Browser and server |
 | `src/lib/actions.ts` | `useAction()` and `useOptimisticAction()`: buttons that answer at once; `messageOf()` turns action errors into the app's language | Routes and components |
-| `src/lib/auth.ts` | Better Auth on the server: email and password accounts, Google sign-in when the owner turns it on, the admin plugin, password reset emails. `getAuth()` | Server code only (`src/server/*.ts`, server routes) |
+| `src/lib/auth.ts` | Better Auth on the server: email and password accounts, Google sign-in when the owner turns it on, the admin plugin, password reset emails. `getAuth()`; `withoutBrowserToken()`, which the auth route uses so a browser keeps its cookie and only a linked mobile app gets a sign-in token | Server code only (`src/server/*.ts`, server routes) |
 | `src/lib/auth-client.ts` | `authClient`, Better Auth in the browser | Routes and components |
-| `src/lib/auth-popup.ts` | `framedSignIn()`: Google sign-in in a pop-up when the app runs in a frame (the MonstarX preview); used by `auth.ts` | Nothing imports it but `auth.ts` |
+| `src/lib/auth-popup.ts` | `framedSignIn()` handles Google sign-in in the MonstarX preview pop-up. `mobileSignIn()` handles provider discovery, Google browser handoff and native Apple sign-in challenges for a configured linked mobile app. | Nothing imports it but `auth.ts` |
 | `src/lib/session.ts` | `getSessionUser()` and `getSignInOptions()`, server functions | Routes and components |
 | `src/lib/session.server.ts` | `currentUser()`, `requireUser()` and the `SessionUser` type | Server code only |
 | `src/routes/api/auth.$.ts` | Better Auth's endpoints at `/api/auth/*` | Nothing imports it |

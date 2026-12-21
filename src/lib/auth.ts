@@ -2,10 +2,10 @@
 // Email + password is enabled; the users can be managed from MonstarX's Backend tab.
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { admin, genericOAuth, oauthPopup } from 'better-auth/plugins'
+import { admin, bearer, genericOAuth, oauthPopup } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import * as authSchema from '../db/auth-schema'
-import { framedSignIn } from './auth-popup'
+import { framedSignIn, mobileSignIn } from './auth-popup'
 import { getDb } from './db'
 import { sendEmail } from './email'
 
@@ -41,6 +41,14 @@ async function create() {
   // Inside a frame (the MonstarX preview) Google sign-in runs in a pop-up: ./auth-popup.ts.
   const google = Boolean(googleClientId && googleClientSecret) || monstarxGoogle.length > 0
   const popup = google ? [framedSignIn(), oauthPopup()] : []
+  // Token sign-in, for a mobile app linked to this app: the phone keeps the signed session token in its secure storage and
+  // sends it as `Authorization: Bearer`, with no cookies. MonstarX turns it on (MONSTARX_APP_AUTH=1) only for an app that
+  // has a linked mobile app; the owner cannot, because MONSTARX_ names are reserved. Without it the plugins below are
+  // exactly what they were. Only signed tokens are taken, so a session id read out of the database is not a credential.
+  const appTokens = process.env.MONSTARX_APP_AUTH === '1' ? [bearer({ requireSignature: true })] : []
+  const bundle = process.env.MONSTARX_APP_AUTH === '1' ? process.env.MONSTARX_APPLE_BUNDLE : undefined
+  const scheme = process.env.MONSTARX_APP_AUTH === '1' ? process.env.MONSTARX_MOBILE_SCHEME : undefined
+  const native = scheme || bundle ? [mobileSignIn(scheme, google, bundle)] : []
   return betterAuth({
     appName: 'App',
     baseURL: process.env.BETTER_AUTH_URL || undefined,
@@ -58,10 +66,14 @@ async function create() {
         })
       },
     },
-    ...(googleClientId && googleClientSecret ? { socialProviders: { google: { clientId: googleClientId, clientSecret: googleClientSecret, prompt: 'select_account' as const } } } : {}),
+    socialProviders: {
+      ...(googleClientId && googleClientSecret ? { google: { clientId: googleClientId, clientSecret: googleClientSecret, prompt: 'select_account' as const } } : {}),
+      // Native Apple ID tokens are verified by Better Auth against Apple's keys and the app's bundle ID.
+      ...(bundle ? { apple: { clientId: bundle, appBundleIdentifier: bundle, clientSecret: '' } } : {}),
+    },
     // Someone who signed up with email and later continues with Google (same verified address) stays one user.
     account: { accountLinking: { enabled: true, trustedProviders: ['google'] } },
-    plugins: [admin(), ...monstarxGoogle, ...popup, tanstackStartCookies()],
+    plugins: [admin(), ...monstarxGoogle, ...popup, ...native, ...appTokens, tanstackStartCookies()],
     // A MonstarX preview runs in a frame of the MonstarX workspace, on another site, where browsers drop SameSite=Lax
     // cookies: sign-in would create a session the app never sees again. Previews use cross-site cookies partitioned to
     // the workspace; published apps keep Better Auth's first-party defaults.
@@ -79,4 +91,25 @@ export function getAuth(): Promise<AppAuth> {
     throw error
   })
   return instance
+}
+
+/**
+ * A browser is never handed the sign-in token that MONSTARX_APP_AUTH turns on (above): it keeps its HttpOnly cookie,
+ * which page scripts cannot read. Only a request with nothing a browser adds (no Origin, Cookie or Sec-Fetch-*), as the
+ * linked phone app sends, gets the token. While the switch is off this answers the response untouched. Used by
+ * src/routes/api/auth.$.ts.
+ */
+export function withoutBrowserToken(request: Request, response: Response): Response {
+  if (process.env.MONSTARX_APP_AUTH !== '1' || !response.headers.has('set-auth-token')) return response
+  const fromBrowser = request.headers.has('origin') || request.headers.has('cookie') || [...request.headers.keys()].some((name) => name.toLowerCase().startsWith('sec-fetch-'))
+  if (!fromBrowser) return response
+  try {
+    response.headers.delete('set-auth-token')
+    return response
+  } catch {
+    // A response whose headers cannot change: the same response, without the token.
+    const headers = new Headers(response.headers)
+    headers.delete('set-auth-token')
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+  }
 }
