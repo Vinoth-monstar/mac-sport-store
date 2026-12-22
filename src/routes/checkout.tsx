@@ -1,17 +1,11 @@
-import {
-  createFileRoute,
-  Link,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
-import { getSessionUser } from "@/lib/session";
 import { useAction } from "@/lib/actions";
 import { checkoutInput } from "@/lib/store-input";
 import type { Delivery } from "@/lib/store-input";
 import { validateInput } from "@/lib/monstarx/validation";
-import { deliveryCharge } from "@/lib/commerce";
+import { deliveryCharge, eligibleForCod } from "@/lib/commerce";
 import {
   getCheckout,
   inspectPreparedOrder,
@@ -21,16 +15,14 @@ import { checkCoupon } from "@/server/store";
 import { DeliveryFields } from "@/components/forms";
 import { Alert, Breadcrumb, Empty, money } from "@/components/store";
 export const Route = createFileRoute("/checkout")({
-  beforeLoad: async () => {
-    if (!(await getSessionUser()))
-      throw redirect({ to: "/login", search: { next: "checkout" } });
-  },
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   loader: () => getCheckout(),
   component: Checkout,
 });
 function Checkout() {
   const {
-    viewer,
+    email,
+    guest,
     items,
     profile,
     pendingId,
@@ -41,6 +33,8 @@ function Checkout() {
   } = Route.useLoaderData();
   const navigate = useNavigate();
   const [delivery, setDelivery] = useState<Delivery>(profile);
+  const [guestEmail, setGuestEmail] = useState("");
+  const [method, setMethod] = useState<"razorpay" | "cod" | "">("");
   const [agreed, setAgreed] = useState(false);
   const [code, setCode] = useState("");
   const [discount, setDiscount] = useState({ code: "", discount: 0 });
@@ -64,6 +58,11 @@ function Checkout() {
   });
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const shipping = deliveryCharge(subtotal - discount.discount, settings);
+  const total = subtotal - discount.discount + shipping;
+  const cod = eligibleForCod(settings, delivery.postcode, total);
+  const paymentMethod = method || (connected ? "razorpay" : cod ? "cod" : "");
+  const canPlace =
+    paymentMethod === "razorpay" ? connected : paymentMethod === "cod" && cod;
   return (
     <main className="container page">
       <Breadcrumb current="Checkout" />
@@ -77,7 +76,7 @@ function Checkout() {
       </div>
       <h1 className="page-title">Your next move starts here.</h1>
       <p className="page-intro">
-        Delivery within India. Payments are securely handled by Razorpay.
+        Enter your delivery details and choose an available payment option.
       </p>
       {pendingId ? (
         <section className="panel">
@@ -103,15 +102,31 @@ function Checkout() {
           <section className="panel">
             <h2>Delivery details</h2>
             <p className="page-intro">
-              Order updates will go to {viewer.email}.
+              {guest
+                ? "Check out as a guest or sign in for access to your account."
+                : `Order updates will go to ${email}.`}
+              {guest && (
+                <>
+                  {" "}
+                  <Link
+                    to="/login"
+                    search={{ next: "checkout" }}
+                    className="prose-link"
+                  >
+                    Sign in
+                  </Link>
+                </>
+              )}
             </p>
             <form
-              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!canPlace || !paymentMethod) return;
                 save.run({
                   data: {
                     ...delivery,
+                    email: guest ? guestEmail.trim() : "",
+                    paymentMethod,
                     orderId: draftId,
                     agreed,
                     couponCode: discount.code,
@@ -122,11 +137,50 @@ function Checkout() {
               <fieldset
                 disabled={!save.ready || save.pending || save.uncertain}
               >
+                {guest && (
+                  <label className="form-field mb-4">
+                    Email for order confirmation
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      required
+                      maxLength={254}
+                      value={guestEmail}
+                      onChange={(event) => setGuestEmail(event.target.value)}
+                    />
+                  </label>
+                )}
                 <DeliveryFields
                   value={delivery}
                   onChange={setDelivery}
                   errors={save.fieldErrors}
                 />
+                <fieldset className="mt-4">
+                  <legend>Payment method</legend>
+                  <label className="checkbox-label">
+                    <input
+                      type="radio"
+                      name="payment"
+                      disabled={!connected}
+                      checked={paymentMethod === "razorpay"}
+                      onChange={() => setMethod("razorpay")}
+                    />{" "}
+                    Pay online with Razorpay
+                  </label>
+                  {settings.codEnabled && (
+                    <label className="checkbox-label">
+                      <input
+                        type="radio"
+                        name="payment"
+                        disabled={!cod}
+                        checked={paymentMethod === "cod"}
+                        onChange={() => setMethod("cod")}
+                      />{" "}
+                      Cash on delivery{" "}
+                      {cod ? "" : "(check PIN code and order total)"}
+                    </label>
+                  )}
+                </fieldset>
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
@@ -166,14 +220,16 @@ function Checkout() {
                 )}
                 <button
                   className="btn btn-blue wide-button"
-                  disabled={!connected}
+                  disabled={!canPlace}
                   type="submit"
                 >
                   {save.pending
                     ? "Saving your order…"
-                    : connected
-                      ? "Review order & payment"
-                      : "Online payments opening soon"}
+                    : canPlace
+                      ? paymentMethod === "cod"
+                        ? "Place cash-on-delivery order"
+                        : "Review order & payment"
+                      : "No payment option available"}
                   <ArrowRight size={17} />
                 </button>
               </fieldset>
@@ -185,7 +241,7 @@ function Checkout() {
                 <button
                   className="btn btn-outline"
                   disabled={inspect.pending}
-                  onClick={() => inspect.run()}
+                  onClick={() => inspect.run({ data: { orderId: draftId } })}
                 >
                   Find saved order
                 </button>
@@ -200,7 +256,7 @@ function Checkout() {
                   </Link>
                 ) : found === "" ? (
                   <p>
-                    No pending order found. Keep this page open and check again
+                    No saved order found. Keep this page open and check again
                     before retrying.
                   </p>
                 ) : null}
@@ -215,6 +271,7 @@ function Checkout() {
                 <div>
                   {i.name}
                   <small>
+                    {i.color ? `${i.color} · ` : ""}
                     {i.size} · Qty {i.quantity}
                   </small>
                 </div>
@@ -225,7 +282,7 @@ function Checkout() {
               className="coupon-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                coupon.run({ data: { code, subtotal } });
+                coupon.run({ data: { code } });
               }}
             >
               <input
@@ -276,7 +333,8 @@ function Checkout() {
             <p className="tax-note">Applicable taxes included.</p>
             {!connected && (
               <p className="notice-box">
-                Online payments are being set up. Your shopping bag stays saved.
+                Online payments are being set up. Eligible cash-on-delivery
+                options appear under Payment method.
               </p>
             )}
             {connected && mode === "test" && (

@@ -1,0 +1,88 @@
+.reporting-page > .panel {
+  margin-block: 1.25rem;
+}
+.reporting-page .page-title {
+  margin-block: 0.9rem 1.25rem;
+}
+.report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 0.8rem 1rem;
+  margin-block: 1rem;
+}
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+.report-toolbar {
+  margin-block: 1.25rem;
+}
+.report-toolbar p {
+  margin-inline-end: auto;
+  font-weight: 650;
+}
+.report-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.report-table th,
+.report-table td {
+  padding: 0.65rem 0.6rem;
+  border-bottom: 1px solid #eadfd7;
+  line-height: 1.35;
+}
+.report-table th {
+  color: #47392f;
+  background: #faf3ee;
+}
+.report-table th:first-child,
+.report-table td:first-child {
+  min-width: 7.25rem;
+}
+.report-table-wrap:focus-visible {
+  outline: 2px solid #b94e14;
+  outline-offset: 2px;
+}
+.report-chart {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  margin-block: 1rem;
+}
+.report-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+.report-comparison > div {
+  display: grid;
+  gap: 0.4rem;
+  background: #faf3ee;
+  padding: 0.9rem;
+}
+.report-comparison strong {
+  font-size: 1.15rem;
+}
+.variant-editor-table {
+  min-width: 680px;
+}
+.variant-editor-table input,
+.variant-editor-table select,
+.report-toolbar select {
+  width: min(100%, 210px);
+  padding: 0.5rem;
+  border: 1px solid #d5c7bc;
+  background: white;
+  border-radius: 0.25rem;
+}
+.variant-editor-table input[type="number"] {
+  width: 6rem;
+}

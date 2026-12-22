@@ -16,6 +16,10 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
       : "",
   );
   const [needsSize, setNeedsSize] = useState(false);
+  const hasColours =
+    new Set(product.variants.map((variant) => variant.color)).size > 1;
+  const optionLabel = (variant: CatalogProduct["variants"][number]) =>
+    hasColours ? `${variant.size} · ${variant.color}` : variant.size;
   const [addedSize, setAddedSize] = useState<string | null>(null);
   const selected = product.variants.find(
     (v) => v.id === variantId && v.stock > 0,
@@ -23,7 +27,7 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
   const inStock = product.variants.some((v) => v.stock > 0);
   const add = useAction(addToCart, {
     validate: ({ data }) => validateInput(cartInput, data),
-    onSuccess: () => setAddedSize(selected?.size ?? null),
+    onSuccess: () => setAddedSize(selected ? optionLabel(selected) : null),
   });
   const busy = !add.ready || add.pending || add.uncertain;
 
@@ -47,7 +51,7 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
     >
       <div className="product-add-controls">
         <label className="sr-only" htmlFor={`${id}-size`}>
-          Size for {product.name}
+          Variant for {product.name}
         </label>
         <select
           ref={sizeSelect}
@@ -62,14 +66,20 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
             setNeedsSize(false);
           }}
         >
-          <option value="">{inStock ? "Select size" : "Sold out"}</option>
+          <option value="">
+            {inStock
+              ? hasColours
+                ? "Size and colour"
+                : "Select size"
+              : "Sold out"}
+          </option>
           {product.variants.map((variant) => (
             <option
               key={variant.id}
               value={variant.id}
               disabled={variant.stock <= 0}
             >
-              {variant.size}
+              {optionLabel(variant)}
               {variant.stock <= 0 ? " — Sold out" : ""}
             </option>
           ))}
@@ -92,7 +102,9 @@ export function ProductQuickAdd({ product }: { product: CatalogProduct }) {
       <div className="product-add-feedback">
         {needsSize && (
           <p className="product-add-error" id={`${id}-size-error`} role="alert">
-            Choose a size first.
+            {hasColours
+              ? "Choose a size and colour first."
+              : "Choose a size first."}
           </p>
         )}
         {add.error && (

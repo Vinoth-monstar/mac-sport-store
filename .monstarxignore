@@ -1,0 +1,16 @@
+node_modules
+.git
+.wrangler
+dist
+.output
+.tanstack
+.vite
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+tests
+.github
+*.log
+__pycache__
+branding

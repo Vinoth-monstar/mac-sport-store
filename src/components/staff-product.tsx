@@ -39,6 +39,7 @@ export function ProductEditor({
     id: product?.id ?? crypto.randomUUID(),
     slug: product?.slug ?? "",
     name: product?.name ?? "",
+    brand: product?.brand ?? "",
     category: product?.category ?? "T-Shirts",
     audience: product?.audience ?? "Men",
     description: product?.description ?? "",
@@ -59,12 +60,21 @@ export function ProductEditor({
       product?.variants.map((v) => ({
         id: v.id,
         size: String(v.size),
+        color: v.color,
+        sku: v.sku,
         stock: v.stock,
         expectedStock: v.stock,
       })) ??
       sizes
         .filter((s) => s !== "One size")
-        .map((s) => ({ id: "", size: String(s), stock: 0, expectedStock: 0 })),
+        .map((s) => ({
+          id: "",
+          size: String(s),
+          color: "",
+          sku: "",
+          stock: 0,
+          expectedStock: 0,
+        })),
   }));
   const [images, setImages] = useState(form.images.join("\n"));
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -137,6 +147,14 @@ export function ProductEditor({
               />
             </label>
             <label className="form-field">
+              Brand
+              <input
+                maxLength={80}
+                value={form.brand}
+                onChange={(e) => change("brand", e.target.value)}
+              />
+            </label>
+            <label className="form-field">
               Category
               <select
                 value={form.category}
@@ -169,7 +187,7 @@ export function ProductEditor({
               onChange={(v) => change("comparePrice", v)}
             />
             <label className="form-field">
-              Colour
+              Primary image colour
               <input
                 required
                 maxLength={80}
@@ -272,59 +290,121 @@ export function ProductEditor({
             against the values you opened. Refresh if another order or staff
             member changes them.
           </p>
-          <div className="stock-grid mt-4">
-            {form.variants.map((v, i) => (
-              <label className="form-field" key={v.size}>
-                {v.size}
-                <input
-                  type="number"
-                  required
-                  min="0"
-                  max="100000"
-                  value={v.stock}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      variants: f.variants.map((s, n) =>
-                        n === i ? { ...s, stock: Number(e.target.value) } : s,
+          <div className="report-table-wrap mt-4">
+            <table className="report-table variant-editor-table">
+              <thead>
+                <tr>
+                  <th>Size</th>
+                  <th>Colour</th>
+                  <th>SKU</th>
+                  <th>Stock</th>
+                  <th>
+                    <span className="sr-only">Variant actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {form.variants.map((variant, index) => {
+                  const update = (values: Partial<typeof variant>) =>
+                    setForm((current) => ({
+                      ...current,
+                      variants: current.variants.map((entry, i) =>
+                        i === index ? { ...entry, ...values } : entry,
                       ),
-                    }))
-                  }
-                />
-              </label>
-            ))}
+                    }));
+                  return (
+                    <tr key={variant.id || `new-${index}`}>
+                      <td>
+                        <select
+                          aria-label={`Variant ${index + 1} size`}
+                          value={variant.size}
+                          disabled={!!variant.id}
+                          onChange={(e) => update({ size: e.target.value })}
+                        >
+                          {sizes.map((size) => (
+                            <option key={size}>{size}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          aria-label={`Variant ${index + 1} colour`}
+                          maxLength={80}
+                          value={variant.color}
+                          placeholder={form.color || "Primary colour"}
+                          readOnly={!!variant.id}
+                          onChange={(e) => update({ color: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={`Variant ${index + 1} SKU`}
+                          maxLength={150}
+                          value={variant.sku}
+                          placeholder="Auto-generated if blank"
+                          onChange={(e) => update({ sku: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={`Variant ${index + 1} stock`}
+                          type="number"
+                          min={0}
+                          max={100000}
+                          required
+                          value={variant.stock}
+                          onChange={(e) =>
+                            update({ stock: Number(e.target.value) })
+                          }
+                        />
+                      </td>
+                      <td>
+                        {!variant.id && form.variants.length > 1 && (
+                          <button
+                            type="button"
+                            className="prose-link"
+                            onClick={() =>
+                              setForm((current) => ({
+                                ...current,
+                                variants: current.variants.filter(
+                                  (_, i) => i !== index,
+                                ),
+                              }))
+                            }
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          {!product && (
-            <button
-              type="button"
-              className="prose-link mt-4"
-              onClick={() =>
-                setForm((f) => ({
-                  ...f,
-                  variants:
-                    f.variants[0]?.size === "One size"
-                      ? sizes
-                          .filter((s) => s !== "One size")
-                          .map((s) => ({
-                            id: "",
-                            size: String(s),
-                            stock: 0,
-                            expectedStock: 0,
-                          }))
-                      : [
-                          {
-                            id: "",
-                            size: "One size",
-                            stock: 0,
-                            expectedStock: 0,
-                          },
-                        ],
-                }))
-              }
-            >
-              Switch between clothing sizes / one size
-            </button>
-          )}
+          <button
+            type="button"
+            className="prose-link mt-4"
+            disabled={form.variants.length >= 60}
+            onClick={() =>
+              setForm((current) => ({
+                ...current,
+                variants: [
+                  ...current.variants,
+                  {
+                    id: "",
+                    size: "M",
+                    color: "",
+                    sku: "",
+                    stock: 0,
+                    expectedStock: 0,
+                  },
+                ],
+              }))
+            }
+          >
+            Add size and colour
+          </button>
           <label className="checkbox-label">
             <input
               type="checkbox"

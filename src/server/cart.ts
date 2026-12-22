@@ -23,7 +23,7 @@ export const getCart = createServerFn({ method: "GET" }).handler(async () => {
       image: products.image,
       price: products.price,
       slug: products.slug,
-      color: products.color,
+      color: variants.color,
       active: products.active,
     })
     .from(cartItems)

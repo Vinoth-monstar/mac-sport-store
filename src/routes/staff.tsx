@@ -3,9 +3,12 @@ import { getStaffReviews, moderateReview } from "@/server/reviews";
 import { useEffect, useState } from "react";
 import { getSessionUser } from "@/lib/session";
 import { useAction } from "@/lib/actions";
+import { indiaDay } from "@/lib/mi-report";
 import {
+  cancelCodOrder,
   getStaffDashboard,
   getStaffOrders,
+  recordCodRefund,
   reconcileRefund,
   refundOrder,
   resolveOrderRequest,
@@ -16,7 +19,9 @@ import {
 } from "@/server/staff";
 import { Alert, money } from "@/components/store";
 import { MoneyInput, ProductEditor } from "@/components/staff-product";
+import { CatalogueImport } from "@/components/catalog-import";
 import { StaffSettings } from "@/components/staff-settings";
+import "../reporting.css";
 export const Route = createFileRoute("/staff")({
   beforeLoad: async () => {
     if (!(await getSessionUser())) throw redirect({ to: "/login" });
@@ -49,12 +54,18 @@ function Staff() {
   const [editing, setEditing] = useState<
     Dashboard["catalog"][number] | null | undefined
   >(undefined);
+  const [importing, setImporting] = useState(false);
   const [q, setQ] = useState("");
   const archive = useAction(setProductActive);
   return (
     <main className="container page staff-page">
       <div className="eyebrow">MAC SPORT / STORE WORKSPACE</div>
-      <h1 className="page-title">Keep the store moving.</h1>
+      <div className="staff-section-head">
+        <h1 className="page-title">Keep the store moving.</h1>
+        <Link to="/staff/reports" className="btn btn-outline">
+          Sales and inventory reports
+        </Link>
+      </div>
       <div className="metrics-grid">
         {[
           ["Sales received", money(Number(d.summary?.revenue ?? 0))],
@@ -93,11 +104,30 @@ function Staff() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <button className="btn btn-blue" onClick={() => setEditing(null)}>
-              Add a product
-            </button>
+            <div className="report-actions">
+              <button
+                className="btn btn-outline"
+                onClick={() => {
+                  setEditing(undefined);
+                  setImporting(true);
+                }}
+              >
+                Import CSV
+              </button>
+              <button
+                className="btn btn-blue"
+                onClick={() => {
+                  setImporting(false);
+                  setEditing(null);
+                }}
+              >
+                Add a product
+              </button>
+            </div>
           </div>
-          {editing !== undefined ? (
+          {importing ? (
+            <CatalogueImport onClose={() => setImporting(false)} />
+          ) : editing !== undefined ? (
             <ProductEditor
               key={editing?.id ?? "new"}
               product={editing}
@@ -107,7 +137,7 @@ function Staff() {
             <div className="staff-grid">
               {d.catalog
                 .filter((p) =>
-                  `${p.name} ${p.category}`
+                  `${p.name} ${p.brand} ${p.category}`
                     .toLowerCase()
                     .includes(q.toLowerCase()),
                 )
@@ -123,7 +153,7 @@ function Staff() {
                     </div>
                     <p className="address-block">
                       {p.variants
-                        .map((v) => `${v.size}: ${v.stock}`)
+                        .map((v) => `${v.size} ${v.color}: ${v.stock}`)
                         .join(" · ")}
                     </p>
                     <span className="status-pill">
@@ -276,11 +306,15 @@ function StaffOrder({ order: o }: { order: OrderRow }) {
     trackingNumber: o.trackingNumber,
     trackingUrl: o.trackingUrl,
     staffNote: o.staffNote,
+    codCollected: false,
   });
   const [note, setNote] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const update = useAction(updateFulfillment);
   const resolve = useAction(resolveOrderRequest);
+  const cancelCod = useAction(cancelCodOrder);
+  const awaitingCod =
+    o.paymentProvider === "cod" && o.paymentState === "awaiting_collection";
   const refund = useAction(refundOrder);
   const checkRefund = useAction(reconcileRefund);
   let items: Array<{ name: string; size: string; quantity: number }> = [];
@@ -305,7 +339,7 @@ function StaffOrder({ order: o }: { order: OrderRow }) {
         )}
       </summary>
       <div className="staff-order-body">
-        {o.refundState !== "none" && (
+        {o.paymentProvider === "razorpay" && o.refundState !== "none" && (
           <>
             <button
               className="btn btn-outline mb-4"
@@ -350,6 +384,8 @@ function StaffOrder({ order: o }: { order: OrderRow }) {
               <br />
               Refund: {o.refundState}
               {o.refundId ? ` · ${o.refundId}` : ""}
+              {o.refundedAmount !== null ? ` · ${money(o.refundedAmount)}` : ""}
+              {o.refundedAt ? ` · ${indiaDay(new Date(o.refundedAt))}` : ""}
             </p>
             <p className="tax-note mt-4">
               Stock is reserved for pending orders. An uncertain payment must be
@@ -357,59 +393,74 @@ function StaffOrder({ order: o }: { order: OrderRow }) {
             </p>
           </div>
         </div>
-        {o.paidAt && !["refunded", "refund_pending"].includes(o.status) && (
-          <form
-            className="mt-6"
-            onSubmit={(e) => {
-              e.preventDefault();
-              update.run({ data: form });
-            }}
-          >
-            <div className="form-grid">
-              <label className="form-field">
-                Fulfilment status
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                >
-                  {[
-                    "processing",
-                    "shipped",
-                    "delivered",
-                    "return_received",
-                  ].map((s) => (
-                    <option key={s} value={s}>
-                      {s.replaceAll("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {[
-                ["courier", "Courier"],
-                ["trackingNumber", "Tracking number"],
-                ["trackingUrl", "HTTPS tracking link"],
-                ["staffNote", "Internal note"],
-              ].map(([key, label]) => (
-                <label className="form-field" key={key}>
-                  {label}
-                  <input
-                    value={form[key as "courier"]}
-                    onChange={(e) =>
-                      setForm({ ...form, [key]: e.target.value })
-                    }
-                  />
-                </label>
-              ))}
-            </div>
-            <button
-              className="btn btn-blue mt-4"
-              disabled={!update.ready || update.pending || update.uncertain}
+        {(o.paidAt || awaitingCod) &&
+          !["refunded", "refund_pending"].includes(o.status) && (
+            <form
+              className="mt-6"
+              onSubmit={(e) => {
+                e.preventDefault();
+                update.run({ data: form });
+              }}
             >
-              {update.pending ? "Saving…" : "Save fulfilment"}
-            </button>
-            <Alert error={update.error} />
-          </form>
-        )}
+              <div className="form-grid">
+                <label className="form-field">
+                  Fulfilment status
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({ ...form, status: e.target.value })
+                    }
+                  >
+                    {[
+                      "processing",
+                      "shipped",
+                      "delivered",
+                      "return_received",
+                    ].map((s) => (
+                      <option key={s} value={s}>
+                        {s.replaceAll("_", " ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {[
+                  ["courier", "Courier"],
+                  ["trackingNumber", "Tracking number"],
+                  ["trackingUrl", "HTTPS tracking link"],
+                  ["staffNote", "Internal note"],
+                ].map(([key, label]) => (
+                  <label className="form-field" key={key}>
+                    {label}
+                    <input
+                      value={form[key as "courier"]}
+                      onChange={(e) =>
+                        setForm({ ...form, [key]: e.target.value })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              {awaitingCod && form.status === "delivered" && (
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={form.codCollected}
+                    onChange={(e) =>
+                      setForm({ ...form, codCollected: e.target.checked })
+                    }
+                  />{" "}
+                  Courier collected {money(o.total)} in full.
+                </label>
+              )}
+              <button
+                className="btn btn-blue mt-4"
+                disabled={!update.ready || update.pending || update.uncertain}
+              >
+                {update.pending ? "Saving…" : "Save fulfilment"}
+              </button>
+              <Alert error={update.error} />
+            </form>
+          )}
         {o.requestType && (
           <section className="notice-box">
             <h3>{o.requestType} request</h3>
@@ -439,7 +490,34 @@ function StaffOrder({ order: o }: { order: OrderRow }) {
                 Close request
               </button>
               <Alert error={resolve.error} />
+              {awaitingCod &&
+                o.status === "processing" &&
+                o.requestType === "cancellation" && (
+                  <button
+                    type="button"
+                    className="btn btn-blue mt-3"
+                    disabled={
+                      !cancelCod.ready ||
+                      cancelCod.pending ||
+                      cancelCod.uncertain ||
+                      note.trim().length < 10
+                    }
+                    onClick={() =>
+                      cancelCod.run({ data: { orderId: o.id, note } })
+                    }
+                  >
+                    Approve cancellation and release stock
+                  </button>
+                )}
+              <Alert error={cancelCod.error} />
             </form>
+            {o.paymentProvider === "cod" &&
+              o.paymentState === "paid" &&
+              o.paidAt &&
+              o.total > 0 &&
+              o.status === "return_received" &&
+              o.requestType === "return" &&
+              o.refundState === "none" && <CodRefundForm order={o} />}
             {o.paymentProvider === "razorpay" &&
               o.paidAt &&
               ["paid", "processing", "return_received"].includes(o.status) &&
@@ -478,6 +556,58 @@ function StaffOrder({ order: o }: { order: OrderRow }) {
         )}
       </div>
     </details>
+  );
+}
+function CodRefundForm({ order }: { order: OrderRow }) {
+  const refund = useAction(recordCodRefund);
+
+  return (
+    <form
+      className="mt-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        if (fields.get("confirmed") !== "on") return;
+        refund.run({
+          data: {
+            orderId: order.id,
+            date: String(fields.get("date") ?? ""),
+            reference: String(fields.get("reference") ?? ""),
+            confirmed: true,
+          },
+        });
+      }}
+    >
+      <h4>Record offline COD refund</h4>
+      <div className="form-grid">
+        <label className="form-field">
+          Refund date (IST)
+          <input
+            type="date"
+            name="date"
+            min={order.paidAt ? indiaDay(new Date(order.paidAt)) : undefined}
+            max={indiaDay()}
+            required
+          />
+        </label>
+        <label className="form-field">
+          Transfer or cash voucher reference
+          <input name="reference" minLength={3} maxLength={100} required />
+        </label>
+      </div>
+      <label className="checkbox-label">
+        <input type="checkbox" name="confirmed" required /> I already paid the
+        customer the full refund of {money(order.total)} outside the store.
+      </label>
+      <p>Inspect and restock returned items separately.</p>
+      <button
+        className="btn btn-navy"
+        disabled={!refund.ready || refund.pending}
+      >
+        {refund.pending ? "Recording…" : "Record refund"}
+      </button>
+      <Alert error={refund.error} />
+    </form>
   );
 }
 function Coupons({ coupons: list }: { coupons: Dashboard["discounts"] }) {

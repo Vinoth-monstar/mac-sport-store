@@ -2,8 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { requireUser } from "@/lib/session.server";
-import { coupons, products, supportTickets, wishlist } from "@/db/schema";
+import { currentUser, requireUser } from "@/lib/session.server";
+import {
+  cartItems,
+  coupons,
+  products,
+  supportTickets,
+  variants,
+  wishlist,
+} from "@/db/schema";
+import { resolveCartOwner } from "@/lib/cart-owner.server";
 import { couponDiscount } from "@/lib/commerce";
 export const getWishlist = createServerFn({ method: "GET" }).handler(
   async () => {
@@ -41,14 +49,27 @@ export const checkCoupon = createServerFn({ method: "POST" })
     z
       .object({
         code: z.string().trim().max(30),
-        subtotal: z.number().int().min(0),
       })
       .parse(v),
   )
   .handler(async ({ data }) => {
-    await requireUser();
+    const viewer = await currentUser();
+    const owner = await resolveCartOwner(viewer?.id ?? null);
+    if (!owner) return { error: "Add an item before applying a coupon." };
+    const rows = await (
+      await getDb()
+    )
+      .select({ price: products.price, quantity: cartItems.quantity })
+      .from(cartItems)
+      .innerJoin(variants, eq(cartItems.variantId, variants.id))
+      .innerJoin(products, eq(products.id, variants.productId))
+      .where(and(eq(cartItems.userId, owner), eq(products.active, true)));
+    if (!rows.length) return { error: "Add an item before applying a coupon." };
     try {
-      return await findCoupon(data.code, data.subtotal);
+      return await findCoupon(
+        data.code,
+        rows.reduce((total, item) => total + item.price * item.quantity, 0),
+      );
     } catch (e) {
       return { error: e instanceof Error ? e.message : "Coupon unavailable." };
     }

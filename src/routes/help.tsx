@@ -18,7 +18,7 @@ function Help() {
         {[
           [
             "Can I add products without an account?",
-            "Yes. Select an available size and add products to your shopping bag without signing in. Sign in when you proceed to checkout; your guest cart is carried into your account.",
+            "Yes. Add products to your bag and check out as a guest. You can also sign in to use your saved account details.",
           ],
           [
             "Where is MAC Sport based?",

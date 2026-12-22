@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, RefreshCw, Printer, Truck } from "lucide-react";
-import { getSessionUser } from "@/lib/session";
 import { useAction } from "@/lib/actions";
 import {
   cancelUnstartedOrder,
@@ -12,16 +11,14 @@ import {
 import { Alert, Breadcrumb, money } from "@/components/store";
 import { PaymentButton } from "@/components/payment-button";
 export const Route = createFileRoute("/orders/$id")({
-  beforeLoad: async ({ params }) => {
-    if (!(await getSessionUser()))
-      throw redirect({ to: "/login", search: { order: params.id } });
-  },
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   loader: ({ params }) => getOrder({ data: { orderId: params.id } }),
   errorComponent: () => (
     <main className="container page">
       <h1 className="page-title">Order unavailable.</h1>
       <p className="page-intro">
-        Sign in to the account that placed this order.
+        Open a guest order in the browser used for checkout, or sign in to the
+        account that placed it.
       </p>
       <Link className="btn btn-blue" to="/account">
         Your account
@@ -67,6 +64,8 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
     legacyUrl,
   } = snapshot;
   const paid = !!o.paidAt;
+  const awaitingCod =
+    o.paymentProvider === "cod" && o.paymentState === "awaiting_collection";
   return (
     <main className="container page receipt">
       <Breadcrumb current="Your order" />
@@ -97,7 +96,8 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
                 <div>
                   {i.productName}
                   <small>
-                    Size {i.size} · Quantity {i.quantity}
+                    {i.color ? `${i.color} · ` : ""}Size {i.size} · Quantity{" "}
+                    {i.quantity}
                   </small>
                 </div>
                 <span>{money(i.price * i.quantity)}</span>
@@ -162,7 +162,7 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
               {o.email}
             </p>
           </section>
-          {paid && (
+          {(paid || (awaitingCod && o.status === "processing")) && (
             <section className="panel mt-6 no-print">
               <h2>Need help with this order?</h2>
               {o.requestType ? (
@@ -263,6 +263,13 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
                 <CheckCircle2 size={20} />
                 Payment verified
               </div>
+            ) : awaitingCod ? (
+              <p className="notice-box">
+                Cash-on-delivery order confirmed. Pay {money(o.total)} when the
+                parcel is delivered.
+              </p>
+            ) : o.status === "cancelled" ? (
+              <p className="notice-box">This order was cancelled.</p>
             ) : o.status === "expired" ? (
               <div className="notice-box">
                 This checkout is closed. Your reserved stock was released.
@@ -326,9 +333,18 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
             )}
             {o.refundState !== "none" && (
               <p className="notice-box">
-                Refund: {o.refundState}
-                {o.refundId ? ` · ${o.refundId}` : ""}. Bank credit timing
-                depends on the payment provider.
+                {o.paymentProvider === "cod" ? (
+                  <>
+                    We recorded your cash-on-delivery refund of{" "}
+                    {money(o.refundedAmount ?? o.total)}.
+                  </>
+                ) : (
+                  <>
+                    Refund: {o.refundState}
+                    {o.refundId ? ` · ${o.refundId}` : ""}. Bank credit timing
+                    depends on the payment provider.
+                  </>
+                )}
               </p>
             )}
             <div className="no-print">
@@ -352,7 +368,7 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
               )}
             </div>
           </section>
-          {paid && notifications.length > 0 && (
+          {(paid || awaitingCod) && notifications.length > 0 && (
             <section className="panel mt-6 no-print">
               <h2>Email updates</h2>
               {notifications.map((n) => (
@@ -382,7 +398,7 @@ function OrderDetails({ initial }: { initial: Snapshot }) {
         </aside>
       </div>
       <nav className="account-nav mt-6 no-print">
-        <Link to="/account">All orders</Link>
+        {o.userId && <Link to="/account">All orders</Link>}
         <Link to="/shop">Continue shopping</Link>
       </nav>
     </main>

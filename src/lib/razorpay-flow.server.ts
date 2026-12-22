@@ -14,12 +14,14 @@ export async function applyCapturedPayment(
 ) {
   if (!assertCaptured(payment, order)) return false;
   const db = await getDb();
+  const method = payment.method ?? "";
   const changed = await db
     .update(orders)
     .set({
       status: "paid",
       paymentState: "paid",
       razorpayPaymentId: payment.id,
+      paymentMethod: /^[a-z][a-z_]{1,29}$/.test(method) ? method : "",
     })
     .where(
       and(

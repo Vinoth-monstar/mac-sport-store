@@ -381,14 +381,15 @@ export function ProductCard({ product: p }: { product: CatalogProduct }) {
       </Link>
       <div className="product-meta">
         <span>
-          {p.audience} · {p.category}
+          {[p.brand, p.audience, p.category].filter(Boolean).join(" · ")}
         </span>
         <span>
           {p.variants.some((v) => v.stock > 0)
-            ? p.variants
-                .filter((v) => v.stock > 0)
-                .map((v) => v.size)
-                .join(" · ")
+            ? [
+                ...new Set(
+                  p.variants.filter((v) => v.stock > 0).map((v) => v.size),
+                ),
+              ].join(" · ")
             : "Sold out"}
         </span>
       </div>

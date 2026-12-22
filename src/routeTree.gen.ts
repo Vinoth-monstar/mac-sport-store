@@ -32,6 +32,7 @@ import { Route as BrandAssetRouteImport } from './routes/brand.$asset'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as PoliciesPageRouteImport } from './routes/policies.$page'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as StaffReportsRouteImport } from './routes/staff_.reports'
 import { Route as ApiAdminUploadRouteImport } from './routes/api/admin/upload'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 import { Route as ApiFilesSplatRouteImport } from './routes/api/files.$'
@@ -153,6 +154,11 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffReportsRoute = StaffReportsRouteImport.update({
+  id: '/staff_/reports',
+  path: '/staff/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminUploadRoute = ApiAdminUploadRouteImport.update({
   id: '/api/admin/upload',
   path: '/api/admin/upload',
@@ -203,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/orders/$id': typeof OrdersIdRoute
   '/policies/$page': typeof PoliciesPageRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/staff/reports': typeof StaffReportsRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
@@ -233,6 +240,7 @@ export interface FileRoutesByTo {
   '/orders/$id': typeof OrdersIdRoute
   '/policies/$page': typeof PoliciesPageRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/staff/reports': typeof StaffReportsRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
@@ -264,6 +272,7 @@ export interface FileRoutesById {
   '/orders/$id': typeof OrdersIdRoute
   '/policies/$page': typeof PoliciesPageRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/staff_/reports': typeof StaffReportsRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
@@ -296,6 +305,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/policies/$page'
     | '/product/$slug'
+    | '/staff/reports'
     | '/api/admin/upload'
     | '/api/auth/$'
     | '/api/files/$'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/policies/$page'
     | '/product/$slug'
+    | '/staff/reports'
     | '/api/admin/upload'
     | '/api/auth/$'
     | '/api/files/$'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/policies/$page'
     | '/product/$slug'
+    | '/staff_/reports'
     | '/api/admin/upload'
     | '/api/auth/$'
     | '/api/files/$'
@@ -387,6 +399,7 @@ export interface RootRouteChildren {
   OrdersIdRoute: typeof OrdersIdRoute
   PoliciesPageRoute: typeof PoliciesPageRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  StaffReportsRoute: typeof StaffReportsRoute
   ApiAdminUploadRoute: typeof ApiAdminUploadRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiFilesSplatRoute: typeof ApiFilesSplatRoute
@@ -557,6 +570,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staff_/reports': {
+      id: '/staff_/reports'
+      path: '/staff/reports'
+      fullPath: '/staff/reports'
+      preLoaderRoute: typeof StaffReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/upload': {
       id: '/api/admin/upload'
       path: '/api/admin/upload'
@@ -619,6 +639,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersIdRoute: OrdersIdRoute,
   PoliciesPageRoute: PoliciesPageRoute,
   ProductSlugRoute: ProductSlugRoute,
+  StaffReportsRoute: StaffReportsRoute,
   ApiAdminUploadRoute: ApiAdminUploadRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiFilesSplatRoute: ApiFilesSplatRoute,

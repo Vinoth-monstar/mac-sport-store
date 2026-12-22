@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, or, like, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, like, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/staff.server";
@@ -13,6 +13,7 @@ import {
   supportTickets,
 } from "@/db/schema";
 import { safeHttps, safeTracking, storeSettingsInput } from "@/lib/commerce";
+import { indiaDay, reportBoundaries } from "@/lib/mi-report";
 import {
   paymentAvailability,
   readStoreSettings,
@@ -93,7 +94,15 @@ export const getStaffOrders = createServerFn({ method: "GET" })
     return {
       rows: rows
         .slice(0, 50)
-        .map(({ attemptParams: _p, attemptKey: _k, ...o }) => o),
+        .map(
+          ({
+            attemptParams: _p,
+            attemptKey: _k,
+            guestKeyHash: _g,
+            guestCartOwner: _c,
+            ...o
+          }) => o,
+        ),
       hasMore: rows.length > 50,
     };
   });
@@ -106,6 +115,7 @@ const productForm = z
       .max(120),
     name: z.string().trim().min(3).max(120),
     category: z.enum(categories),
+    brand: z.string().trim().max(80),
     audience: z.enum(["Men", "Women", "Unisex", "Kids"]),
     description: z.string().trim().min(20).max(5000),
     price: z.number().int().min(100).max(100000000),
@@ -124,20 +134,31 @@ const productForm = z
         z.object({
           id: z.string().max(150),
           size: z.enum(sizes),
+          color: z.string().trim().max(80),
+          sku: z
+            .string()
+            .trim()
+            .max(150)
+            .regex(/^[A-Za-z0-9:_./-]*$/),
           stock: z.number().int().min(0).max(100000),
           expectedStock: z.number().int().min(0).optional(),
         }),
       )
       .min(1)
-      .max(6),
+      .max(60),
   })
   .refine(
     (v) => v.comparePrice === 0 || v.comparePrice >= v.price,
     "Original price must be at least the sale price.",
   )
   .refine(
-    (v) => new Set(v.variants.map((s) => s.size)).size === v.variants.length,
-    "Each size must be unique.",
+    (v) =>
+      new Set(
+        v.variants.map((item) =>
+          JSON.stringify([item.size, (item.color || v.color).toLowerCase()]),
+        ),
+      ).size === v.variants.length,
+    "Each size and colour combination must be unique.",
   );
 export const saveProduct = createServerFn({ method: "POST" })
   .validator((v) => productForm.parse(v))
@@ -145,49 +166,92 @@ export const saveProduct = createServerFn({ method: "POST" })
     const actor = await requireStaff();
     const db = await getDb();
     const { variants: stock, images, ...fields } = data;
-    const existing = await db
+    const existingVariants = await db
       .select()
-      .from(products)
-      .where(eq(products.id, data.id))
-      .get();
+      .from(variants)
+      .where(eq(variants.productId, data.id));
+    const byId = new Map(existingVariants.map((item) => [item.id, item]));
+    if (
+      existingVariants.some(
+        (item) => !stock.some((entry) => entry.id === item.id),
+      )
+    )
+      return { error: "Refresh the product before editing its variants." };
+    const entries = stock.map((entry) => ({
+      ...entry,
+      color: entry.color || fields.color,
+    }));
+    const existingIds = entries.flatMap((entry) =>
+      entry.id ? [entry.id] : [],
+    );
+    if (
+      new Set(existingIds).size !== existingIds.length ||
+      entries.some((entry) => {
+        if (!entry.id) return false;
+        const current = byId.get(entry.id);
+        return (
+          !current ||
+          current.size !== entry.size ||
+          current.color !== entry.color
+        );
+      })
+    )
+      return {
+        error:
+          "Keep existing sizes and colours. Add a new variant for a different combination.",
+      };
+    if (
+      entries.some(
+        (entry) =>
+          entry.id &&
+          byId.get(entry.id)?.stock !== entry.expectedStock &&
+          entry.stock !== entry.expectedStock,
+      )
+    )
+      return { error: "Stock changed while editing. Refresh and try again." };
     const payload = { ...fields, imagesJson: JSON.stringify(images) };
-    if (!existing) {
-      await db.insert(products).values({
-        ...payload,
-        active: false,
-        createdAt: new Date().toISOString(),
-      });
-    } else {
-      await db
-        .update(products)
-        .set({ ...payload, active: false })
-        .where(eq(products.id, data.id));
-    }
     try {
-      for (const s of stock) {
-        const current = await db
-          .select()
-          .from(variants)
-          .where(
-            and(eq(variants.productId, data.id), eq(variants.size, s.size)),
-          )
-          .get();
-        if (!current) {
+      await db
+        .insert(products)
+        .values({
+          ...payload,
+          active: false,
+          createdAt: new Date().toISOString(),
+        })
+        .onConflictDoUpdate({
+          target: products.id,
+          set: { ...payload, active: false },
+        });
+      for (const entry of entries) {
+        if (!entry.id) {
+          const id = crypto.randomUUID();
           await db.insert(variants).values({
-            id: `${data.id}:${s.size}`,
+            id,
+            legacyKey: id,
             productId: data.id,
-            size: s.size,
-            stock: s.stock,
+            size: entry.size,
+            color: entry.color,
+            sku: entry.sku || id,
+            stock: entry.stock,
           });
-        } else if (s.stock !== s.expectedStock) {
-          if (s.expectedStock === undefined)
-            throw new Error("Refresh the product before editing its stock.");
+          continue;
+        }
+        const current = byId.get(entry.id)!;
+        if (entry.sku && entry.sku !== current.sku) {
+          await db
+            .update(variants)
+            .set({ sku: entry.sku })
+            .where(eq(variants.id, current.id));
+        }
+        if (entry.stock !== entry.expectedStock) {
+          if (entry.expectedStock === undefined)
+            throw new Error("Missing expected stock");
           await db.insert(stockChanges).values({
             id: crypto.randomUUID(),
             variantId: current.id,
             actorId: actor.id,
-            previous: s.expectedStock,
-            current: s.stock,
+            previous: entry.expectedStock,
+            current: entry.stock,
             createdAt: new Date().toISOString(),
           });
         }
@@ -200,7 +264,7 @@ export const saveProduct = createServerFn({ method: "POST" })
     } catch {
       return {
         error:
-          "Product details were saved as inactive. Stock changed during editing. Refresh, check every size and publish again.",
+          "The product could not be published. Refresh and check stock, URL slug, and unique SKUs before trying again.",
       };
     }
   });
@@ -287,6 +351,7 @@ export const updateFulfillment = createServerFn({ method: "POST" })
         trackingNumber: z.string().trim().max(100),
         trackingUrl: safeTracking,
         staffNote: z.string().max(2000),
+        codCollected: z.boolean().default(false),
       })
       .parse(v),
   )
@@ -298,10 +363,19 @@ export const updateFulfillment = createServerFn({ method: "POST" })
       .from(orders)
       .where(eq(orders.id, data.orderId))
       .get();
-    if (!o?.paidAt || o.isSample || o.refundState !== "none")
+    const awaitingCod =
+      o?.paymentProvider === "cod" &&
+      o.paymentState === "awaiting_collection" &&
+      ["processing", "shipped"].includes(o.status);
+    if (
+      !o ||
+      (!o.paidAt && !awaitingCod) ||
+      o.isSample ||
+      o.refundState !== "none"
+    )
       return {
         error:
-          "Only verified paid orders without an active refund can be fulfilled.",
+          "Only verified paid or confirmed cash-on-delivery orders can be fulfilled.",
       };
     if (o.requestType === "cancellation" && data.status === "shipped")
       return { error: "Resolve the cancellation request before shipping." };
@@ -318,6 +392,11 @@ export const updateFulfillment = createServerFn({ method: "POST" })
       };
     if (data.status === "shipped" && (!data.courier || !data.trackingNumber))
       return { error: "Add the courier and tracking number before shipping." };
+    const markCollected = awaitingCod && data.status === "delivered";
+    if (markCollected && !data.codCollected)
+      return {
+        error: "Confirm that the courier collected the full COD payment.",
+      };
     const saved = await db
       .update(orders)
       .set({
@@ -326,12 +405,21 @@ export const updateFulfillment = createServerFn({ method: "POST" })
         trackingNumber: data.trackingNumber,
         trackingUrl: data.trackingUrl,
         staffNote: data.staffNote,
+        ...(markCollected
+          ? { paidAt: new Date().toISOString(), paymentState: "paid" }
+          : {}),
       })
       .where(
         and(
           eq(orders.id, o.id),
           eq(orders.status, o.status),
           eq(orders.refundState, "none"),
+          markCollected
+            ? eq(orders.paymentState, "awaiting_collection")
+            : undefined,
+          data.status === "shipped"
+            ? sql`${orders.requestType} != 'cancellation'`
+            : undefined,
         ),
       )
       .returning({ id: orders.id });
@@ -339,6 +427,37 @@ export const updateFulfillment = createServerFn({ method: "POST" })
     const { deliverNotification } = await import("@/lib/order-flow.server");
     await deliverNotification(o.id).catch(() => {});
     return { success: true };
+  });
+export const cancelCodOrder = createServerFn({ method: "POST" })
+  .validator((value) =>
+    z
+      .object({ orderId: z.uuid(), note: z.string().trim().min(10).max(2000) })
+      .parse(value),
+  )
+  .handler(async ({ data }) => {
+    await requireStaff();
+    const saved = await (
+      await getDb()
+    )
+      .update(orders)
+      .set({ status: "cancelled", requestType: "", staffNote: data.note })
+      .where(
+        and(
+          eq(orders.id, data.orderId),
+          eq(orders.isSample, false),
+          eq(orders.status, "processing"),
+          eq(orders.paymentProvider, "cod"),
+          eq(orders.paymentState, "awaiting_collection"),
+          eq(orders.requestType, "cancellation"),
+        ),
+      )
+      .returning({ id: orders.id });
+    return saved.length
+      ? { success: true }
+      : {
+          error:
+            "Only unshipped COD orders with an open cancellation request can be cancelled here.",
+        };
   });
 export const resolveOrderRequest = createServerFn({ method: "POST" })
   .validator((v) =>
@@ -372,6 +491,75 @@ export const resolveTicket = createServerFn({ method: "POST" })
       .set({ state: data.state })
       .where(eq(supportTickets.id, data.id));
     return { success: true };
+  });
+export const recordCodRefund = createServerFn({ method: "POST" })
+  .validator((value) =>
+    z
+      .object({
+        orderId: z.uuid(),
+        date: z.iso.date(),
+        reference: z.string().trim().min(3).max(100),
+        confirmed: z.literal(true),
+      })
+      .parse(value),
+  )
+  .handler(async ({ data }) => {
+    await requireStaff();
+    if (data.date > indiaDay())
+      return {
+        error: "Enter the date the refund was paid. Future dates are unavailable.",
+      };
+
+    const db = await getDb();
+    const day = reportBoundaries({ from: data.date, to: data.date });
+    const codOrder = and(
+      eq(orders.id, data.orderId),
+      eq(orders.paymentProvider, "cod"),
+      eq(orders.isSample, false),
+    );
+    const saved = await db
+      .update(orders)
+      .set({
+        status: "refunded",
+        requestType: "",
+        refundState: "processed",
+        refundId: data.reference,
+        refundedAmount: sql`${orders.total}`,
+        refundedAt: sql`max(${day.start}, ${orders.paidAt})`,
+      })
+      .where(
+        and(
+          codOrder,
+          eq(orders.status, "return_received"),
+          eq(orders.requestType, "return"),
+          eq(orders.paymentState, "paid"),
+          eq(orders.refundState, "none"),
+          gt(orders.total, 0),
+          lt(orders.paidAt, day.end),
+        ),
+      )
+      .returning({ id: orders.id });
+    if (saved.length) return { success: true };
+
+    const recorded = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          codOrder,
+          eq(orders.refundState, "processed"),
+          eq(orders.refundId, data.reference),
+          gte(orders.refundedAt, day.start),
+          lt(orders.refundedAt, day.end),
+        ),
+      )
+      .get();
+    return recorded
+      ? { success: true }
+      : {
+          error:
+            "Record the refund after receiving the return. The refund date must be on or after COD collection, and each order can be refunded once.",
+        };
   });
 export const refundOrder = createServerFn({ method: "POST" })
   .validator((v) =>

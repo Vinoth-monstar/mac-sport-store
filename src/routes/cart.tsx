@@ -164,7 +164,7 @@ function Cart() {
             </Link>
             {!viewer && (
               <p className="tax-note">
-                Sign in at checkout. Your shopping bag will come with you.
+                You can check out as a guest or sign in to use your account.
               </p>
             )}
             <div className="summary-line">

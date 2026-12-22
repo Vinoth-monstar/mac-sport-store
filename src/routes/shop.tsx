@@ -13,6 +13,7 @@ import { categories, sizes } from "@/lib/store-input";
 const defaults = {
   q: "",
   category: "",
+  brand: "",
   audience: "",
   size: "",
   color: "",
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/shop")({
     category: categories.includes(s.category as (typeof categories)[number])
       ? String(s.category)
       : "",
+    brand: typeof s.brand === "string" ? s.brand.trim().slice(0, 80) : "",
     audience: ["Men", "Women", "Unisex", "Kids"].includes(String(s.audience))
       ? String(s.audience)
       : "",
@@ -69,15 +71,20 @@ function Shop() {
   let products = all.filter(
     (p) =>
       (!s.q ||
-        `${p.name} ${p.category} ${p.color} ${p.description}`
+        `${p.name} ${p.brand} ${p.category} ${p.variants.map((v) => `${v.color} ${v.sku}`).join(" ")} ${p.description}`
           .toLowerCase()
           .includes(s.q.toLowerCase())) &&
       (!s.category || p.category === s.category) &&
+      (!s.brand || p.brand.toLowerCase() === s.brand.toLowerCase()) &&
       (!s.audience || p.audience === s.audience || p.audience === "Unisex") &&
-      (!s.size || p.variants.some((v) => v.size === s.size && v.stock > 0)) &&
-      (!s.color || p.color === s.color) &&
+      ((!s.size && !s.color && !s.inStock) ||
+        p.variants.some(
+          (v) =>
+            (!s.size || v.size === s.size) &&
+            (!s.color || v.color.toLowerCase() === s.color.toLowerCase()) &&
+            (!(s.inStock || s.size) || v.stock > 0),
+        )) &&
       (!s.sale || p.comparePrice > p.price) &&
-      (!s.inStock || p.variants.some((v) => v.stock > 0)) &&
       (!s.min || p.price >= s.min * 100) &&
       (!s.max || p.price <= s.max * 100),
   );
@@ -196,6 +203,22 @@ function Shop() {
                 ))}
               </div>
               <div className="filter-group">
+                <label className="form-field">
+                  Brand
+                  <select
+                    value={s.brand}
+                    onChange={(e) => commit({ brand: e.target.value })}
+                  >
+                    <option value="">All brands</option>
+                    {[...new Set(all.map((p) => p.brand).filter(Boolean))]
+                      .sort()
+                      .map((brand) => (
+                        <option key={brand}>{brand}</option>
+                      ))}
+                  </select>
+                </label>
+              </div>
+              <div className="filter-group">
                 <h3>SIZE</h3>
                 <div className="filter-sizes">
                   {sizes.map((size) => (
@@ -221,7 +244,13 @@ function Shop() {
                     onChange={(e) => commit({ color: e.target.value })}
                   >
                     <option value="">All colours</option>
-                    {[...new Set(all.map((p) => p.color))].map((c) => (
+                    {[
+                      ...new Set(
+                        all
+                          .flatMap((p) => p.variants.map((v) => v.color))
+                          .filter(Boolean),
+                      ),
+                    ].map((c) => (
                       <option key={c}>{c}</option>
                     ))}
                   </select>

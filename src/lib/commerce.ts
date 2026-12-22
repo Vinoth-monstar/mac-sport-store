@@ -20,6 +20,12 @@ export const storeSettingsInput = z
     deliveryEstimate: z.string().trim().max(150),
     returnDays: z.number().int().min(0).max(90),
     paymentsEnabled: z.boolean(),
+    codEnabled: z.boolean().default(false),
+    codPostcodes: z
+      .array(z.string().regex(/^[1-9]\d{5}$/))
+      .max(500)
+      .default([]),
+    codMaxTotal: z.number().int().min(0).max(100000000).default(0),
     policiesApproved: z.boolean(),
     shippingPolicy: z.string().trim().max(12000),
     returnsPolicy: z.string().trim().max(12000),
@@ -41,6 +47,14 @@ export const storeSettingsInput = z
         "Add the business address and all four approved policies before approving them.",
       path: ["policiesApproved"],
     },
+  )
+  .refine(
+    (v) => !v.codEnabled || (v.policiesApproved && v.codPostcodes.length > 0),
+    {
+      message:
+        "Approve store policies and add eligible PIN codes before enabling cash on delivery.",
+      path: ["codEnabled"],
+    },
   );
 export type StoreSettings = z.infer<typeof storeSettingsInput>;
 export const defaultSettings: StoreSettings = {
@@ -56,6 +70,9 @@ export const defaultSettings: StoreSettings = {
   deliveryEstimate: "",
   returnDays: 7,
   paymentsEnabled: false,
+  codEnabled: false,
+  codPostcodes: [],
+  codMaxTotal: 0,
   policiesApproved: false,
   shippingPolicy: "",
   returnsPolicy: "",
@@ -104,3 +121,19 @@ export const safeHttps = z
   .refine((v) => v.startsWith("https://"), "Use an HTTPS link.");
 export const safeTracking = z.union([z.literal(""), safeHttps]);
 export const orderIdInput = z.object({ orderId: z.string().min(1).max(100) });
+
+export function eligibleForCod(
+  settings: Pick<
+    StoreSettings,
+    "codEnabled" | "policiesApproved" | "codPostcodes" | "codMaxTotal"
+  >,
+  postcode: string,
+  total: number,
+) {
+  return (
+    settings.codEnabled &&
+    settings.policiesApproved &&
+    settings.codPostcodes.includes(postcode) &&
+    (settings.codMaxTotal === 0 || total <= settings.codMaxTotal)
+  );
+}

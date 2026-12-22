@@ -50,11 +50,19 @@ function ProductPage() {
   const { product: p, related, reviews } = Route.useLoaderData();
   const { settings } = RootRoute.useLoaderData();
   const [variantId, setVariant] = useState("");
+  const colours = [...new Set(p.variants.map((variant) => variant.color))];
+  const [chosenColour, setColour] = useState("");
+  const colour = colours.includes(chosenColour)
+    ? chosenColour
+    : colours.includes(p.color)
+      ? p.color
+      : (colours[0] ?? p.color);
+  const options = p.variants.filter((variant) => variant.color === colour);
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
   const images = imageList(p.image, p.imagesJson);
-  const selected = p.variants.find((v) => v.id === variantId);
+  const selected = options.find((v) => v.id === variantId);
   const add = useAction(addToCart, {
     validate: ({ data }) => validateInput(cartInput, data),
     onSuccess: () => setAdded(true),
@@ -89,7 +97,7 @@ function ProductPage() {
         </div>
         <div className="detail-info">
           <div className="eyebrow">
-            {p.audience} / {p.category}
+            {[p.brand, p.audience, p.category].filter(Boolean).join(" / ")}
           </div>
           <h1>{p.name}</h1>
           <div className="product-prices">
@@ -110,8 +118,32 @@ function ProductPage() {
           </div>
           <p className="detail-description">{p.description}</p>
           <div className="detail-label">
-            COLOUR <span>{p.color}</span>
+            COLOUR <span>{colour}</span>
           </div>
+          {colours.length > 1 && (
+            <fieldset
+              className="size-row"
+              disabled={add.pending || add.uncertain}
+            >
+              <legend className="sr-only">Available colours</legend>
+              {colours.map((option) => (
+                <button
+                  type="button"
+                  key={option}
+                  aria-pressed={colour === option}
+                  className={`size-button ${colour === option ? "selected" : ""}`}
+                  onClick={() => {
+                    setColour(option);
+                    setVariant("");
+                    setQuantity(1);
+                    setAdded(false);
+                  }}
+                >
+                  {option}
+                </button>
+              ))}
+            </fieldset>
+          )}
           <div className="flex items-center justify-between gap-4">
             <div className="detail-label">SELECT SIZE</div>
             <Link to="/help" className="text-[11px] underline">
@@ -121,7 +153,7 @@ function ProductPage() {
           <fieldset disabled={!add.ready || add.pending || add.uncertain}>
             <legend className="sr-only">Available sizes</legend>
             <div className="size-row">
-              {p.variants.map((v) => (
+              {options.map((v) => (
                 <button
                   type="button"
                   key={v.id}
@@ -142,7 +174,7 @@ function ProductPage() {
           <p className="stock-note" role="status">
             {selected
               ? `${selected.stock} available in ${selected.size}`
-              : p.variants.some((v) => v.stock > 0)
+              : options.some((v) => v.stock > 0)
                 ? "Choose your size to check availability."
                 : "Currently sold out."}
           </p>

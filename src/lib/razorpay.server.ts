@@ -19,6 +19,7 @@ export type RazorpayPayment = {
   status: string;
   captured: boolean;
   amount_refunded: number;
+  method?: string;
 };
 export class RazorpayError extends Error {
   constructor(

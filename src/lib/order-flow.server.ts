@@ -12,20 +12,16 @@ import { retrieveCheckoutSession } from "@/lib/monstarx/stripe.server";
 import type { CheckoutSessionState } from "@/lib/monstarx/stripe.server";
 import { sendEmail } from "@/lib/email";
 
-export async function ownedOrder(userId: string, orderId: string) {
+export async function ownedOrder(orderId: string) {
+  const { orderAccessFilter } = await import("./order-access.server");
   const db = await getDb();
   const order = await db
     .select()
     .from(orders)
-    .where(
-      and(
-        eq(orders.id, orderId),
-        eq(orders.userId, userId),
-        eq(orders.isSample, false),
-      ),
-    )
+    .where(await orderAccessFilter(orderId))
     .get();
-  if (!order) throw new Error("This order is not available for your account.");
+  if (!order)
+    throw new Error("This order is unavailable in this browser or account.");
   return order;
 }
 export function expectedOrder(order: StoreOrder) {
@@ -115,8 +111,8 @@ export async function readPayment(
     return { state: "unknown" };
   }
 }
-export async function orderSnapshot(userId: string, orderId: string) {
-  const original = await ownedOrder(userId, orderId);
+export async function orderSnapshot(orderId: string) {
+  const original = await ownedOrder(orderId);
   const { reconcileRazorpay } = await import("./razorpay-flow.server");
   const legacy =
     original.paymentProvider === "stripe" ? await readPayment(original) : null;
@@ -124,8 +120,10 @@ export async function orderSnapshot(userId: string, orderId: string) {
     ? legacy.state === "complete"
       ? "paid"
       : legacy.state
-    : await reconcileRazorpay(original);
-  const order = await ownedOrder(userId, orderId);
+    : original.paymentProvider === "razorpay"
+      ? await reconcileRazorpay(original)
+      : "unstarted";
+  const order = await ownedOrder(orderId);
   const db = await getDb();
   const [items, notifications, events] = await Promise.all([
     db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
@@ -150,10 +148,15 @@ export async function orderSnapshot(userId: string, orderId: string) {
     attemptKey: _key,
     staffNote: _note,
     itemsJson: _json,
+    guestKeyHash: _guestKey,
+    guestCartOwner: _guestCart,
     ...publicOrder
   } = order;
   return {
-    order: publicOrder,
+    order: {
+      ...publicOrder,
+      refundId: order.paymentProvider === "cod" ? null : publicOrder.refundId,
+    },
     items,
     notifications,
     events,
@@ -161,7 +164,7 @@ export async function orderSnapshot(userId: string, orderId: string) {
     legacyUrl: legacy?.state === "open" ? legacy.url : null,
     availability: await paymentAvailability(),
     settings: { ...(await readStoreSettings()), gstinDraft: "" },
-    unstarted: !order.attemptAt,
+    unstarted: order.status === "pending" && !order.attemptAt,
   };
 }
 export async function deliverNotification(orderId: string) {
@@ -171,7 +174,16 @@ export async function deliverNotification(orderId: string) {
     .from(orders)
     .where(eq(orders.id, orderId))
     .get();
-  if (!order || order.isSample || !order.paidAt) return { warning: null };
+  if (
+    !order ||
+    order.isSample ||
+    (!order.paidAt &&
+      !(
+        order.paymentProvider === "cod" &&
+        order.paymentState === "awaiting_collection"
+      ))
+  )
+    return { warning: null };
   const notification = await db
     .select()
     .from(orderNotifications)
@@ -200,11 +212,10 @@ export async function deliverNotification(orderId: string) {
     const result = await sendEmail({
       to: order.email,
       fromName: "MAC Sport",
-      subject:
-        notification.event === "paid"
-          ? "Your MAC Sport order is confirmed"
-          : `Your MAC Sport order is ${notification.event}`,
-      text: `Hi ${order.customerName},\n\n${notification.event === "paid" ? "Payment received. Your order is confirmed." : `Your order is now ${notification.event}.`}\nOrder: ${order.id}\nTotal: INR ${(order.total / 100).toFixed(2)}\n\nDelivery: ${order.address}, ${order.city}, ${order.state} ${order.postcode}\n\nSign in to your MAC Sport account to view your order.\nQuestions? info@macsport.in\n\nKeep moving,\nMAC Sport`,
+      subject: ["paid", "confirmed"].includes(notification.event)
+        ? "Your MAC Sport order is confirmed"
+        : `Your MAC Sport order is ${notification.event}`,
+      text: `Hi ${order.customerName},\n\n${notification.event === "paid" ? "Payment received. Your order is confirmed." : notification.event === "confirmed" ? "Your cash-on-delivery order is confirmed." : `Your order is now ${notification.event}.`}\nOrder: ${order.id}\nTotal: INR ${(order.total / 100).toFixed(2)}\n\nDelivery: ${order.address}, ${order.city}, ${order.state} ${order.postcode}\n\n${order.userId ? "Sign in to your MAC Sport account to view your order." : "Open your saved order on the device used for checkout. Contact support with the order reference if you need help."}\nQuestions? info@macsport.in\n\nKeep moving,\nMAC Sport`,
     });
     await db
       .update(orderNotifications)

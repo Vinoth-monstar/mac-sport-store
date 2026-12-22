@@ -6,6 +6,7 @@ import { Alert } from "./store";
 import { MoneyInput } from "./staff-product";
 export function StaffSettings({ initial }: { initial: StoreSettings }) {
   const [form, setForm] = useState(initial);
+  const [pins, setPins] = useState(initial.codPostcodes.join(", "));
   const [saved, setSaved] = useState(false);
   const save = useAction(saveSettings, { onSuccess: () => setSaved(true) });
   function set(key: keyof StoreSettings, value: string | number | boolean) {
@@ -18,7 +19,19 @@ export function StaffSettings({ initial }: { initial: StoreSettings }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          save.run({ data: form });
+          save.run({
+            data: {
+              ...form,
+              codPostcodes: [
+                ...new Set(
+                  pins
+                    .trim()
+                    .split(/[\s,]+/)
+                    .filter(Boolean),
+                ),
+              ],
+            },
+          });
         }}
       >
         <fieldset disabled={!save.ready || save.pending || save.uncertain}>
@@ -87,6 +100,33 @@ export function StaffSettings({ initial }: { initial: StoreSettings }) {
               />
             </label>
           </div>
+          <h3 className="mt-8">Cash on delivery</h3>
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={form.codEnabled}
+              onChange={(e) => set("codEnabled", e.target.checked)}
+            />{" "}
+            Enable cash on delivery for the approved PIN codes.
+          </label>
+          <label className="form-field">
+            Eligible PIN codes
+            <textarea
+              rows={3}
+              maxLength={5000}
+              value={pins}
+              onChange={(e) => {
+                setSaved(false);
+                setPins(e.target.value);
+              }}
+              placeholder="600001, 612001"
+            />
+          </label>
+          <MoneyInput
+            label="Maximum COD order total (0 for no cap)"
+            value={form.codMaxTotal}
+            onChange={(value) => set("codMaxTotal", value)}
+          />
           <h3 className="mt-8">Customer policies</h3>
           <p className="page-intro">
             Use the client-approved terms. Text is displayed exactly as entered
