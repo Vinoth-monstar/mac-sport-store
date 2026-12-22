@@ -230,6 +230,9 @@ export const seo: SeoConfig = {
       "noindex": true
     },
     {
+      "path": "/staff/reports"
+    },
+    {
       "path": "/wishlist",
       "noindex": true
     },
@@ -305,13 +308,13 @@ export const seo: SeoConfig = {
     "/site.webmanifest",
     "/sitemap.xml",
     "/staff",
+    "/staff/reports",
     "/wishlist"
   ],
   "privatePaths": [
     "/account",
-    "/checkout",
-    "/orders/$id",
     "/staff",
+    "/staff/reports",
     "/wishlist"
   ]
 }
